@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKY130 two-stage OTA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1114);--ink:light-dark(#15171a,#e9ebee);--mute:light-dark(#5b6169,#a3a9b1);--line:light-dark(#e2e5e9,#262a30);--panel:light-dark(#f3f5f7,#171a1f);--die:#101215;--blue:light-dark(#2557d6,#6b98ff);--pink:#e86fb4;--green:light-dark(#1f9d63,#4cc38a);--orange:#f0a35e;--accent:light-dark(#d23f2f,#ff7a68)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .4em;font-weight:700}
+h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:19px}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--blue)}
+.band{padding-block:clamp(32px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.lede{color:var(--mute);font-size:17px}
+.scroll{overflow-x:auto}
+button,input,select{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-inline:max(5vw,16px)}
+nav .wrap{display:flex;gap:18px;align-items:center;height:58px}
+nav b{font-weight:700;white-space:nowrap;margin-right:auto}
+nav .links{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;min-width:0}
+nav .links a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;white-space:nowrap;padding-block:12px}
+nav .links a:hover{color:var(--blue)}
+@media(max-width:720px){nav b{display:none}}
+</style>
+<nav><div class="wrap"><b>Two-stage OTA · SKY130</b><div class="links">
+<a href="#layout">3D layout</a><a href="#sim">Live simulation</a><a href="#results">Results</a><a href="#schematic">Schematic</a><a href="#tapeout">Tapeout</a><a href="#resources">Paper &amp; code</a></div></div></nav>
+
+<style>
+#hero{background:var(--die);color:#e9ebee;padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+#hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:center}
+#hero h1{font-size:clamp(34px,4.6vw,52px);letter-spacing:-.01em}
+#hero .by{color:#a3a9b1;margin-bottom:18px}
+#hero p{color:#c9ced4}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:22px 0 18px;background:#262a30;border:1px solid #262a30}
+.figs div{background:var(--die);padding:12px 14px}
+.figs b{display:block;font:600 26px/1.1 "IBM Plex Mono",monospace;color:#fff}
+.figs span{font-size:13.5px;color:#a3a9b1}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badges span{font-size:13.5px;border:1px solid #3a4048;padding:4px 10px;border-radius:99px;color:#dfe3e8}
+.badges span i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4cc38a;margin-right:7px;font-style:normal}
+#viewer{position:relative;aspect-ratio:16/11;background:radial-gradient(ellipse at 50% 40%,#1d2128,#0b0c0e 75%);border:1px solid #262a30;border-radius:6px;overflow:hidden;touch-action:none}
+#viewer canvas{display:block;width:100%;height:100%}
+#vmsg{position:absolute;inset:0;display:grid;place-items:center;color:#a3a9b1;font-size:15px}
+.vctl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:10px;font-size:14px;color:#c9ced4}
+.vctl label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:34px;padding:2px 8px 2px 4px;border-radius:4px}
+.vctl input[type=checkbox]{width:16px;height:16px;accent-color:#6b98ff}
+.vctl i{width:12px;height:12px;border-radius:2px;display:inline-block}
+.vrow{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:6px;font-size:14px;color:#c9ced4}
+.vrow input[type=range]{width:140px;accent-color:#6b98ff}
+.vrow button{background:#1d2128;color:#e9ebee;border:1px solid #3a4048;border-radius:4px;padding:8px 14px;cursor:pointer;min-height:40px}
+.vrow button:focus-visible,.vctl label:focus-within{outline:2px solid #6b98ff;outline-offset:2px}
+@media(max-width:900px){#hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header id="hero"><div class="wrap">
+<div>
+<h1>A two-stage Miller OTA, from schematic to verified layout in SKY130</h1>
+<div class="by">Arighna Mukherjee · open-source SkyWater 130 nm PDK</div>
+<p>A 1.8 V operational transconductance amplifier driving 2 pF, taken through the full analog flow: sizing, corner and Monte Carlo simulation, layout from parameterized device cells with scripted placement and routing, DRC, LVS, parasitic extraction and post-layout simulation.</p>
+<div class="figs">
+<div><b>83.2 dB</b><span>DC gain</span></div>
+<div><b>24.8 MHz</b><span>unity-gain freq. (post-layout)</span></div>
+<div><b>73.2°</b><span>phase margin (post-layout)</span></div>
+<div><b>234 µW</b><span>power at 1.8 V</span></div>
+</div>
+<div class="badges"><span><i></i>DRC 0 errors (Magic + KLayout)</span><span><i></i>LVS: netlists match</span><span><i></i>675 corner runs pass</span><span><i></i>0.0080 mm²</span></div>
+</div>
+<div id="layout">
+<div id="viewer"><div id="vmsg">Loading layout…</div></div>
+<div class="vctl" id="layers"></div>
+<div class="vrow"><label for="explode">Explode layers</label><input id="explode" type="range" min="0" max="12" step="0.5" value="3">
+<label for="zs">Height ×</label><input id="zs" type="range" min="1" max="8" step="0.5" value="3">
+<button id="reset" type="button">Reset view</button></div>
+</div>
+</div></header>
+
+
+<style>
+#sim .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(20px,3vw,40px)}
+.ctl{display:grid;gap:14px}
+.ctl label{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:15px}
+.ctl label span{font:500 15px "IBM Plex Mono",monospace}.ctl label em{font-style:normal}
+.ctl input[type=range]{grid-column:1/3;width:100%;accent-color:var(--blue);min-height:32px}
+.ctl .row{display:flex;gap:8px;flex-wrap:wrap}
+.ctl button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:9px 14px;cursor:pointer;min-height:44px}
+.ctl button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.out{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:14px}
+.out div{padding:10px 8px 10px 0}
+.out b{display:block;font:600 clamp(16px,1.8vw,21px)/1.15 "IBM Plex Mono",monospace;white-space:nowrap}
+.out span{font-size:13px;color:var(--mute)}
+.out b.bad{color:var(--accent)}
+.plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.plot h3{font-size:15px;font-weight:600;margin-bottom:4px}
+.plot svg{width:100%;height:240px;display:block;overflow:visible}
+.note{font-size:13.5px;color:var(--mute);margin-top:10px}
+@media(max-width:900px){#sim .wrap{grid-template-columns:minmax(0,1fr)}.plots{grid-template-columns:minmax(0,1fr)}.out{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section id="sim" class="band"><div class="wrap">
+<div>
+<h2>Live simulation</h2>
+<p class="lede">Move the bias current, load and compensation and watch stability and speed respond. The solid curves come from a two-pole model fitted to the extracted operating point; dashed curves are ngspice at the nominal design.</p>
+<div class="ctl">
+<label for="s_ib"><em>Bias current I<sub>bias</sub></em><span id="v_ib"></span><input id="s_ib" type="range" min="2" max="30" step="0.5" value="10"></label>
+<label for="s_cl"><em>Load capacitance C<sub>L</sub></em><span id="v_cl"></span><input id="s_cl" type="range" min="0.5" max="20" step="0.1" value="2"></label>
+<label for="s_cc"><em>Miller capacitor C<sub>c</sub></em><span id="v_cc"></span><input id="s_cc" type="range" min="0.2" max="5" step="0.05" value="1.4"></label>
+<label for="s_rz"><em>Nulling resistor R<sub>z</sub></em><span id="v_rz"></span><input id="s_rz" type="range" min="0" max="10" step="0.05" value="3.3"></label>
+<div class="row"><button type="button" id="p_nom">Nominal design</button><button type="button" id="p_heavy">Heavy load</button><button type="button" id="p_norz">No R<sub>z</sub></button><button type="button" id="p_fast">Low C<sub>c</sub></button></div>
+</div>
+</div>
+<div>
+<div class="out">
+<div><b id="o_a0"></b><span>DC gain</span></div>
+<div><b id="o_ugf"></b><span>unity-gain freq.</span></div>
+<div><b id="o_pm"></b><span>phase margin</span></div>
+<div><b id="o_sr"></b><span>slew rate</span></div>
+<div><b id="o_ts"></b><span>0.1 % settling</span></div>
+</div>
+<div class="plots">
+<div class="plot"><h3>Open-loop gain and phase</h3><svg id="bode" role="img" aria-label="Open-loop Bode plot"></svg></div>
+<div class="plot"><h3>Unity-gain follower, 0.8 → 1.1 V step</h3><svg id="step" role="img" aria-label="Step response"></svg></div>
+</div>
+<p class="note">Model vs ngspice at the nominal point: 83.2 dB / 25.3 MHz / 75.6° against 83.2 dB / 25.5 MHz / 75.8°; slew 10.9 vs 11.9 V/µs. Bias-dependent parameters are scaled from the 10 µA operating point, so far-from-nominal settings are indicative.</p>
+</div>
+</div></section>
+
+<style>
+#results{background:var(--panel)}
+.cmp{display:grid;gap:10px;margin:18px 0 34px}
+.cmp .r{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.cmp .bars{display:grid;gap:3px}
+.cmp .bar{height:12px;border-radius:2px}
+.cmp .pre{background:var(--blue)}.cmp .post{background:var(--orange)}
+.cmp .v{font:500 14px "IBM Plex Mono",monospace;text-align:right;white-space:nowrap}
+.key{display:flex;gap:18px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.grid3 svg{width:100%;height:230px;display:block;overflow:visible}
+.grid3 p{font-size:14.5px;color:var(--mute)}
+.specs{margin-top:34px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n{font-family:"IBM Plex Mono",monospace}
+@media(max-width:900px){.grid3{grid-template-columns:minmax(0,1fr)}.cmp .r{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}}
+</style>
+<section id="results" class="band"><div class="wrap">
+<h2>Layout parasitics cost 4 % of bandwidth and none of the stability</h2>
+<p class="lede">Every one of the 45 PVT corners keeps more than 71° of phase margin before and after extraction. With the PDK corners of R<sub>z</sub> and C<sub>c</sub> added (270 runs), the post-layout worst case is 62.0° and 15.8 MHz: the targets are met, with thin margins. Layout capacitance lowers the unity-gain frequency from 25.5 to 24.8 MHz and the phase margin by 2.6°; DC behaviour is unchanged. The extracted netlist is used without a 60 fF plate-overlap capacitor across the MIM that the capacitor model already contains.</p>
+<div class="key"><span><i style="background:var(--blue)"></i>Schematic</span><span><i style="background:var(--orange)"></i>Post-layout (extracted capacitance)</span></div>
+<div class="cmp" id="cmp"></div>
+<div class="grid3">
+<div><h3>45 PVT corners</h3><svg id="pvt" role="img" aria-label="Phase margin versus unity-gain frequency over corners"></svg><p>5 process corners × −40/27/125 °C × 1.62/1.8/1.98 V. Worst case after extraction: 18.2 MHz, 71.1°; lowest gain 72.8 dB (SF, −40 °C, 1.62 V, set by the input pair).</p></div>
+<div><h3>Input offset, 200 Monte Carlo runs</h3><svg id="mc" role="img" aria-label="Offset histogram"></svg><p>Device mismatch gives σ = 1.94 mV (3σ ≈ ±5.8 mV); the mean, 0.06 mV, is within its 0.14 mV standard error of zero.</p></div>
+<div><h3>Input-referred noise</h3><svg id="nz" role="img" aria-label="Noise density"></svg><p>216 nV/√Hz at 1 kHz (flicker), 22 nV/√Hz at 1 MHz.</p></div>
+</div>
+<div class="specs"><h3>Full characterisation (TT, 27 °C, 1.8 V, C<sub>L</sub> = 2 pF)</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Parameter</th><th>Schematic</th><th>Post-layout</th></tr></thead><tbody id="spec"></tbody></table></div></div>
+</div></section>
+
+<style>
+#schematic .wrap{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(20px,3vw,40px);align-items:start}
+.sch{background:#0f1114;border-radius:6px;padding:10px;border:1px solid var(--line)}
+.sch svg{width:100%;height:auto;display:block}
+.sch svg text[fill="#00ccee"]{fill:#7fd6ff}
+.sch svg text[fill="#aaaa00"]{fill:#d9c97a}
+.sch svg .l1{fill:#5cc8ef;stroke:#5cc8ef}
+.sch svg .l4{fill:#b9e36b;stroke:#b9e36b}
+.sch svg .l5{fill:#e0624f;stroke:#e0624f}
+.dev td,.dev th{padding:7px 10px 7px 0}
+@media(max-width:900px){#schematic .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="schematic" class="band"><div class="wrap">
+<div><h2>Schematic</h2>
+<p class="lede">NMOS input pair with PMOS mirror load, PMOS common-source second stage, Miller capacitor with a series nulling resistor, and a 10 µA bias mirror.</p>
+<div class="sch"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="60 50 820 440" preserveAspectRatio="xMidYMid meet" version="1.1">
+<style type="text/css">
+.l0{
+ fill: #000000;
+  stroke: #000000;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l1{
+ fill: #00ccee;
+  stroke: #00ccee;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l2{
+  fill: none;
+  stroke: #3f3f3f;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l3{
+ fill: #cccccc; fill-opacity: 0.5;
+  stroke: #cccccc;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l4{
+ fill: #88dd00;
+  stroke: #88dd00;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l5{
+ fill: #bb2200;
+  stroke: #bb2200;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l6{
+ fill: #00ccee; fill-opacity: 0.5;
+  stroke: #00ccee;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l7{
+ fill: #ff0000; fill-opacity: 0.5;
+  stroke: #ff0000;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l8{
+ fill: #ffff00; fill-opacity: 0.5;
+  stroke: #ffff00;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l9{
+ fill: #ffffff; fill-opacity: 0.5;
+  stroke: #ffffff;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l10{
+ fill: #ff00ff;
+  stroke: #ff00ff;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l11{
+ fill: #00ff00; fill-opacity: 0.5;
+  stroke: #00ff00;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l12{
+ fill: #0044dd; fill-opacity: 0.5;
+  stroke: #0044dd;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l13{
+ fill: #aaaa00; fill-opacity: 0.5;
+  stroke: #aaaa00;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l14{
+  fill: none;
+  stroke: #aaccaa;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l15{
+ fill: #ff7777; fill-opacity: 0.5;
+  stroke: #ff7777;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l16{
+ fill: #bfff81; fill-opacity: 0.5;
+  stroke: #bfff81;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l17{
+  fill: none;
+  stroke: #00ffcc;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l18{
+ fill: #ce0097; fill-opacity: 0.5;
+  stroke: #ce0097;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l19{
+  fill: none;
+  stroke: #d2d46b;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l20{
+  fill: none;
+  stroke: #ef6158;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+.l21{
+  fill: none;
+  stroke: #fdb200;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width: 0.994557;
+}
+text {font-family: Sans-Serif;}
+</style>
+
+
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(80.416, 95.8744)" >vdd</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(82.416, 482.647)" >vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(169.512, 289.836)" >vinn</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(596.191, 317.463)" >vinp</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(73.416, 353.722)" >ibias</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(827.563, 345.089)" >vout</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(300.356, 149.118)" >vdd</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(539.786, 149.118)" >vdd</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(723.964, 149.118)" >vdd</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(300.356, 287.251)" >vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(539.786, 287.251)" >vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(392.445, 397.757)" >vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(149.036, 400.918)" >vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(723.964, 397.757)" >vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(591.062, 262.785)" >vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(374.027, 204.371)" >n1</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(561.226, 207.532)" >n2</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(402.676, 345.665)" >tail</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(650.293, 301.064)" >nz</text>
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(307.263, 126.482)" >M3</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(239.241, 135.066)" >pfet_01v8</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(242.089, 166.771)" >1 x 20 / 1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(261.089, 155.26)" >nf=2</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(504.066, 126.482)" >M4</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(542.089, 135.066)" >pfet_01v8</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(543.24, 166.771)" >1 x 20 / 1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(543.24, 155.26)" >nf=2</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(688.244, 126.482)" >M6</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(726.266, 135.066)" >pfet_01v8</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(727.417, 166.771)" >1 x 200 / 1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(727.417, 155.26)" >nf=20</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(266.636, 264.615)" >M1</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(302.658, 273.198)" >nfet_01v8</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(303.809, 304.903)" >1 x 40 / 1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(303.809, 293.392)" >nf=4</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(546.693, 264.615)" >M2</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(478.671, 273.198)" >nfet_01v8</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(481.52, 304.903)" >1 x 40 / 1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(500.52, 293.392)" >nf=4</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(356.725, 375.121)" >M5</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(394.747, 383.705)" >nfet_01v8</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(395.898, 415.41)" >1 x 8 / 1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(395.898, 403.899)" >nf=4</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(196.756, 375.121)" >M8</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(128.734, 383.705)" >nfet_01v8</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(137.583, 415.41)" >1 x 4 / 1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(150.583, 403.899)" >nf=2</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(688.244, 375.121)" >M7</text>
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(726.266, 383.705)" >nfet_01v8</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(727.417, 415.41)" >1 x 40 / 1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(727.417, 403.899)" >nf=20</text>
+
+
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(657.199, 239.29)" >R1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(657.199, 277.277)" >1 * 0.35 / 2.35</text>
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(657.199, 251.953)" >res_high_po_0p35</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(657.199, 264.615)" >≈ 3.3 kΩ</text>
+
+
+
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(657.199, 321.019)" >C1</text>
+<text fill="#aaaa00"  xml:space="preserve" font-size="9.57722" transform="translate(657.199, 353.25)" >1.4 pF (26.27 × 26.27 µm)</text>
+<text fill="#cccccc"  xml:space="preserve" font-size="9.57722" transform="translate(657.199, 337.135)" >cap_mim_m3_1</text>
+
+<path class="l4" d="M304.96 124.692L304.96 166.132"/>
+<path class="l4" d="M293.449 117.786L293.449 129.297"/>
+<path class="l4" d="M293.449 161.528L293.449 173.039"/>
+<path class="l4" d="M309.565 131.599L309.565 159.226"/>
+<path class="l4" d="M293.449 161.528L304.96 161.528"/>
+<path class="l4" d="M293.449 129.297L300.356 129.297"/>
+<path class="l4" d="M318.774 145.412L330.285 145.412"/>
+<path class="l4" d="M300.356 126.995L304.96 129.297L300.356 131.599L300.356 126.995"/>
+<circle class="l4" cx="314.169" cy="145.412" r="4.60443" style="fill:none;"/>
+<path class="l4" d="M521.369 124.692L521.369 166.132"/>
+<path class="l4" d="M532.88 117.786L532.88 129.297"/>
+<path class="l4" d="M532.88 161.528L532.88 173.039"/>
+<path class="l4" d="M516.764 131.599L516.764 159.226"/>
+<path class="l4" d="M521.369 161.528L532.88 161.528"/>
+<path class="l4" d="M525.973 129.297L532.88 129.297"/>
+<path class="l4" d="M496.044 145.412L507.555 145.412"/>
+<path class="l4" d="M525.973 126.995L521.369 129.297L525.973 131.599L525.973 126.995"/>
+<circle class="l4" cx="512.16" cy="145.412" r="4.60443" style="fill:none;"/>
+<path class="l4" d="M705.546 124.692L705.546 166.132"/>
+<path class="l4" d="M717.057 117.786L717.057 129.297"/>
+<path class="l4" d="M717.057 161.528L717.057 173.039"/>
+<path class="l4" d="M700.941 131.599L700.941 159.226"/>
+<path class="l4" d="M705.546 161.528L717.057 161.528"/>
+<path class="l4" d="M710.15 129.297L717.057 129.297"/>
+<path class="l4" d="M680.222 145.412L691.733 145.412"/>
+<path class="l4" d="M710.15 126.995L705.546 129.297L710.15 131.599L710.15 126.995"/>
+<circle class="l4" cx="696.337" cy="145.412" r="4.60443" style="fill:none;"/>
+<path class="l4" d="M281.938 262.825L281.938 304.265"/>
+<path class="l4" d="M256.614 283.545L277.334 283.545"/>
+<path class="l4" d="M293.449 255.919L293.449 267.43"/>
+<path class="l4" d="M293.449 299.661L293.449 311.172"/>
+<path class="l4" d="M277.334 269.732L277.334 297.358"/>
+<path class="l4" d="M281.938 267.43L293.449 267.43"/>
+<path class="l4" d="M281.938 299.661L288.845 299.661"/>
+<path class="l4" d="M288.845 297.358L293.449 299.661L288.845 301.963L288.845 297.358"/>
+<path class="l4" d="M544.391 262.825L544.391 304.265"/>
+<path class="l4" d="M548.995 283.545L569.715 283.545"/>
+<path class="l4" d="M532.88 255.919L532.88 267.43"/>
+<path class="l4" d="M532.88 299.661L532.88 311.172"/>
+<path class="l4" d="M548.995 269.732L548.995 297.358"/>
+<path class="l4" d="M532.88 267.43L544.391 267.43"/>
+<path class="l4" d="M537.484 299.661L544.391 299.661"/>
+<path class="l4" d="M537.484 297.358L532.88 299.661L537.484 301.963L537.484 297.358"/>
+<path class="l4" d="M374.027 373.332L374.027 414.771"/>
+<path class="l4" d="M348.703 394.052L369.422 394.052"/>
+<path class="l4" d="M385.538 366.425L385.538 377.936"/>
+<path class="l4" d="M385.538 410.167L385.538 421.678"/>
+<path class="l4" d="M369.422 380.238L369.422 407.865"/>
+<path class="l4" d="M374.027 377.936L385.538 377.936"/>
+<path class="l4" d="M374.027 410.167L380.934 410.167"/>
+<path class="l4" d="M380.934 407.865L385.538 410.167L380.934 412.469L380.934 407.865"/>
+<path class="l4" d="M194.454 373.332L194.454 414.771"/>
+<path class="l4" d="M199.059 394.052L219.778 394.052"/>
+<path class="l4" d="M182.943 366.425L182.943 377.936"/>
+<path class="l4" d="M182.943 410.167L182.943 421.678"/>
+<path class="l4" d="M199.059 380.238L199.059 407.865"/>
+<path class="l4" d="M182.943 377.936L194.454 377.936"/>
+<path class="l4" d="M187.547 410.167L194.454 410.167"/>
+<path class="l4" d="M187.547 407.865L182.943 410.167L187.547 412.469L187.547 407.865"/>
+<path class="l4" d="M705.546 373.332L705.546 414.771"/>
+<path class="l4" d="M680.222 394.052L700.941 394.052"/>
+<path class="l4" d="M717.057 366.425L717.057 377.936"/>
+<path class="l4" d="M717.057 410.167L717.057 421.678"/>
+<path class="l4" d="M700.941 380.238L700.941 407.865"/>
+<path class="l4" d="M705.546 377.936L717.057 377.936"/>
+<path class="l4" d="M705.546 410.167L712.453 410.167"/>
+<path class="l4" d="M712.453 407.865L717.057 410.167L712.453 412.469L712.453 407.865"/>
+<path class="l4" d="M643.386 274.336L643.386 283.545"/>
+<path class="l4" d="M643.386 274.336L650.293 272.034"/>
+<path class="l4" d="M636.479 267.43L650.293 272.034"/>
+<path class="l4" d="M636.479 267.43L650.293 262.825"/>
+<path class="l4" d="M636.479 258.221L650.293 262.825"/>
+<path class="l4" d="M636.479 258.221L650.293 253.616"/>
+<path class="l4" d="M636.479 249.012L650.293 253.616"/>
+<path class="l4" d="M636.479 249.012L650.293 244.408"/>
+<path class="l4" d="M636.479 239.803L650.293 244.408"/>
+<path class="l4" d="M636.479 239.803L643.386 237.501"/>
+<path class="l4" d="M643.386 228.292L643.386 237.501"/>
+<path class="l4" d="M643.386 341.101L643.386 366.425"/>
+<path class="l4" d="M643.386 311.172L643.386 334.194"/>
+<path class="l4" d="M634.177 334.194L652.595 334.194"/>
+<path class="l4" style="fill:none;" d="M652.595 343.403 A19.5688 19.5688 0 0 0 634.177 343.403"/>
+<path class="l5" d="M298.054 143.11L293.449 145.412L298.054 147.714L298.054 143.11"/>
+<path class="l5" d="M291.147 170.737L295.752 170.737L295.752 175.341L291.147 175.341L291.147 170.737z"/>
+<path class="l5" d="M327.983 143.11L332.587 143.11L332.587 147.714L327.983 147.714L327.983 143.11z"/>
+<path class="l5" d="M291.147 115.483L295.752 115.483L295.752 120.088L291.147 120.088L291.147 115.483z"/>
+<path class="l5" d="M293.377 145.34L293.521 145.34L293.521 145.484L293.377 145.484L293.377 145.34z"/>
+<path class="l5" d="M528.275 143.11L532.88 145.412L528.275 147.714L528.275 143.11"/>
+<path class="l5" d="M530.578 170.737L535.182 170.737L535.182 175.341L530.578 175.341L530.578 170.737z"/>
+<path class="l5" d="M493.742 143.11L498.347 143.11L498.347 147.714L493.742 147.714L493.742 143.11z"/>
+<path class="l5" d="M530.578 115.483L535.182 115.483L535.182 120.088L530.578 120.088L530.578 115.483z"/>
+<path class="l5" d="M532.808 145.34L532.952 145.34L532.952 145.484L532.808 145.484L532.808 145.34z"/>
+<path class="l5" d="M712.453 143.11L717.057 145.412L712.453 147.714L712.453 143.11"/>
+<path class="l5" d="M714.755 170.737L719.359 170.737L719.359 175.341L714.755 175.341L714.755 170.737z"/>
+<path class="l5" d="M677.919 143.11L682.524 143.11L682.524 147.714L677.919 147.714L677.919 143.11z"/>
+<path class="l5" d="M714.755 115.483L719.359 115.483L719.359 120.088L714.755 120.088L714.755 115.483z"/>
+<path class="l5" d="M716.985 145.34L717.129 145.34L717.129 145.484L716.985 145.484L716.985 145.34z"/>
+<path class="l5" d="M293.449 281.243L288.845 283.545L293.449 285.847L293.449 281.243"/>
+<path class="l5" d="M291.147 253.616L295.752 253.616L295.752 258.221L291.147 258.221L291.147 253.616z"/>
+<path class="l5" d="M254.312 281.243L258.916 281.243L258.916 285.847L254.312 285.847L254.312 281.243z"/>
+<path class="l5" d="M291.147 308.87L295.752 308.87L295.752 313.474L291.147 313.474L291.147 308.87z"/>
+<path class="l5" d="M293.377 283.473L293.521 283.473L293.521 283.617L293.377 283.617L293.377 283.473z"/>
+<path class="l5" d="M532.88 281.243L537.484 283.545L532.88 285.847L532.88 281.243"/>
+<path class="l5" d="M530.578 253.616L535.182 253.616L535.182 258.221L530.578 258.221L530.578 253.616z"/>
+<path class="l5" d="M567.413 281.243L572.017 281.243L572.017 285.847L567.413 285.847L567.413 281.243z"/>
+<path class="l5" d="M530.578 308.87L535.182 308.87L535.182 313.474L530.578 313.474L530.578 308.87z"/>
+<path class="l5" d="M532.808 283.473L532.952 283.473L532.952 283.617L532.808 283.617L532.808 283.473z"/>
+<path class="l5" d="M385.538 391.749L380.934 394.052L385.538 396.354L385.538 391.749"/>
+<path class="l5" d="M383.236 364.123L387.84 364.123L387.84 368.727L383.236 368.727L383.236 364.123z"/>
+<path class="l5" d="M346.4 391.749L351.005 391.749L351.005 396.354L346.4 396.354L346.4 391.749z"/>
+<path class="l5" d="M383.236 419.376L387.84 419.376L387.84 423.98L383.236 423.98L383.236 419.376z"/>
+<path class="l5" d="M385.466 393.98L385.61 393.98L385.61 394.123L385.466 394.123L385.466 393.98z"/>
+<path class="l5" d="M182.943 391.749L187.547 394.052L182.943 396.354L182.943 391.749"/>
+<path class="l5" d="M180.641 364.123L185.245 364.123L185.245 368.727L180.641 368.727L180.641 364.123z"/>
+<path class="l5" d="M217.476 391.749L222.081 391.749L222.081 396.354L217.476 396.354L217.476 391.749z"/>
+<path class="l5" d="M180.641 419.376L185.245 419.376L185.245 423.98L180.641 423.98L180.641 419.376z"/>
+<path class="l5" d="M182.871 393.98L183.015 393.98L183.015 394.123L182.871 394.123L182.871 393.98z"/>
+<path class="l5" d="M717.057 391.749L712.453 394.052L717.057 396.354L717.057 391.749"/>
+<path class="l5" d="M714.755 364.123L719.359 364.123L719.359 368.727L714.755 368.727L714.755 364.123z"/>
+<path class="l5" d="M677.919 391.749L682.524 391.749L682.524 396.354L677.919 396.354L677.919 391.749z"/>
+<path class="l5" d="M714.755 419.376L719.359 419.376L719.359 423.98L714.755 423.98L714.755 419.376z"/>
+<path class="l5" d="M716.985 393.98L717.129 393.98L717.129 394.123L716.985 394.123L716.985 393.98z"/>
+<path class="l5" d="M641.084 281.243L645.688 281.243L645.688 285.847L641.084 285.847L641.084 281.243z"/>
+<path class="l5" d="M641.084 225.99L645.688 225.99L645.688 230.594L641.084 230.594L641.084 225.99z"/>
+<path class="l5" d="M622.666 253.616L627.271 253.616L627.271 258.221L622.666 258.221L622.666 253.616z"/>
+<path class="l5" d="M641.084 308.87L645.688 308.87L645.688 313.474L641.084 313.474L641.084 308.87z"/>
+<path class="l5" d="M641.084 364.123L645.688 364.123L645.688 368.727L641.084 368.727L641.084 364.123z"/>
+<path class="l5" d="M124.812 90.1591L127.69 90.1591"/>
+<path class="l5" d="M115.028 94.7635L111.574 90.1591L115.028 85.5547L121.359 85.5547L124.812 90.1591L121.359 94.7635L115.028 94.7635"/>
+<path class="l5" d="M126.539 89.008L128.841 89.008L128.841 91.3102L126.539 91.3102L126.539 89.008z"/>
+<path class="l5" d="M124.812 476.931L127.69 476.931"/>
+<path class="l5" d="M115.028 481.536L111.574 476.931L115.028 472.327L121.359 472.327L124.812 476.931L121.359 481.536L115.028 481.536"/>
+<path class="l5" d="M126.539 475.78L128.841 475.78L128.841 478.082L126.539 478.082L126.539 475.78z"/>
+<path class="l5" d="M215.174 283.545L219.778 283.545"/>
+<path class="l5" d="M215.174 283.545L211.721 278.941L203.663 278.941L207.116 283.545L203.663 288.15L211.721 288.15L215.174 283.545"/>
+<path class="l5" d="M218.627 282.394L220.93 282.394L220.93 284.696L218.627 284.696L218.627 282.394z"/>
+<path class="l5" d="M578.924 311.172L583.528 311.172"/>
+<path class="l5" d="M583.528 311.172L586.982 306.567L595.04 306.567L591.586 311.172L595.04 315.776L586.982 315.776L583.528 311.172"/>
+<path class="l5" d="M577.773 310.021L580.075 310.021L580.075 312.323L577.773 312.323L577.773 310.021z"/>
+<path class="l5" d="M124.812 348.007L127.69 348.007"/>
+<path class="l5" d="M115.028 352.612L111.574 348.007L115.028 343.403L121.359 343.403L124.812 348.007L121.359 352.612L115.028 352.612"/>
+<path class="l5" d="M126.539 346.856L128.841 346.856L128.841 349.158L126.539 349.158L126.539 346.856z"/>
+<path class="l5" d="M809.146 338.798L817.203 338.798"/>
+<path class="l5" d="M825.261 338.798L821.808 334.194L813.75 334.194L817.203 338.798L813.75 343.403L821.808 343.403L825.261 338.798"/>
+<path class="l5" d="M807.994 337.647L810.297 337.647L810.297 339.949L807.994 339.949L807.994 337.647z"/>
+<path class="l5" d="M292.298 144.261L294.6 144.261L294.6 146.563L292.298 146.563L292.298 144.261z"/>
+<path class="l5" d="M531.729 144.261L534.031 144.261L534.031 146.563L531.729 146.563L531.729 144.261z"/>
+<path class="l5" d="M715.906 144.261L718.208 144.261L718.208 146.563L715.906 146.563L715.906 144.261z"/>
+<path class="l5" d="M292.298 282.394L294.6 282.394L294.6 284.696L292.298 284.696L292.298 282.394z"/>
+<path class="l5" d="M531.729 282.394L534.031 282.394L534.031 284.696L531.729 284.696L531.729 282.394z"/>
+<path class="l5" d="M384.387 392.9L386.689 392.9L386.689 395.203L384.387 395.203L384.387 392.9z"/>
+<path class="l5" d="M181.792 392.9L184.094 392.9L184.094 395.203L181.792 395.203L181.792 392.9z"/>
+<path class="l5" d="M715.906 392.9L718.208 392.9L718.208 395.203L715.906 395.203L715.906 392.9z"/>
+<path class="l5" d="M623.817 254.768L626.119 254.768L626.119 257.07L623.817 257.07L623.817 254.768z"/>
+<path class="l5" d="M365.969 199.514L368.271 199.514L368.271 201.817L365.969 201.817L365.969 199.514z"/>
+<path class="l5" d="M586.982 199.514L589.284 199.514L589.284 201.817L586.982 201.817L586.982 199.514z"/>
+<path class="l5" d="M430.431 337.647L432.733 337.647L432.733 339.949L430.431 339.949L430.431 337.647z"/>
+<path class="l5" d="M642.235 296.207L644.537 296.207L644.537 298.51L642.235 298.51L642.235 296.207z"/>
+<path class="l1" d="M127.69 90.1591L293.449 90.1591"/>
+<path class="l1" d="M293.449 90.1591L532.88 90.1591"/>
+<path class="l1" d="M532.88 90.1591L717.057 90.1591"/>
+<path class="l1" d="M293.449 90.1591L293.449 117.786"/>
+<path class="l1" d="M532.88 90.1591L532.88 117.786"/>
+<path class="l1" d="M717.057 90.1591L717.057 117.786"/>
+<path class="l1" d="M127.69 476.931L182.943 476.931"/>
+<path class="l1" d="M182.943 476.931L385.538 476.931"/>
+<path class="l1" d="M385.538 476.931L717.057 476.931"/>
+<path class="l1" d="M182.943 421.678L182.943 476.931"/>
+<path class="l1" d="M385.538 421.678L385.538 476.931"/>
+<path class="l1" d="M717.057 421.678L717.057 476.931"/>
+<path class="l1" d="M330.285 145.412L367.12 145.412"/>
+<path class="l1" d="M367.12 145.412L496.044 145.412"/>
+<path class="l1" d="M367.12 145.412L367.12 200.665"/>
+<path class="l1" d="M293.449 173.039L293.449 200.665"/>
+<path class="l1" d="M293.449 200.665L293.449 255.919"/>
+<path class="l1" d="M293.449 200.665L367.12 200.665"/>
+<path class="l1" d="M532.88 173.039L532.88 200.665"/>
+<path class="l1" d="M532.88 200.665L532.88 255.919"/>
+<path class="l1" d="M293.449 311.172L293.449 338.798"/>
+<path class="l1" d="M293.449 338.798L385.538 338.798"/>
+<path class="l1" d="M385.538 338.798L431.582 338.798"/>
+<path class="l1" d="M431.582 338.798L532.88 338.798"/>
+<path class="l1" d="M532.88 311.172L532.88 338.798"/>
+<path class="l1" d="M385.538 338.798L385.538 366.425"/>
+<path class="l1" d="M219.778 283.545L256.614 283.545"/>
+<path class="l1" d="M569.715 283.545L578.924 283.545"/>
+<path class="l1" d="M578.924 283.545L578.924 311.172"/>
+<path class="l1" d="M127.69 348.007L182.943 348.007"/>
+<path class="l1" d="M182.943 348.007L238.196 348.007"/>
+<path class="l1" d="M182.943 348.007L182.943 366.425"/>
+<path class="l1" d="M238.196 348.007L238.196 394.052"/>
+<path class="l1" d="M219.778 394.052L238.196 394.052"/>
+<path class="l1" d="M238.196 394.052L348.703 394.052"/>
+<path class="l1" d="M238.196 394.052L238.196 449.305"/>
+<path class="l1" d="M238.196 449.305L680.222 449.305"/>
+<path class="l1" d="M680.222 394.052L680.222 449.305"/>
+<path class="l1" d="M532.88 200.665L588.133 200.665"/>
+<path class="l1" d="M588.133 200.665L643.386 200.665"/>
+<path class="l1" d="M643.386 145.412L643.386 200.665"/>
+<path class="l1" d="M643.386 145.412L680.222 145.412"/>
+<path class="l1" d="M643.386 200.665L643.386 228.292"/>
+<path class="l1" d="M643.386 283.545L643.386 297.358"/>
+<path class="l1" d="M643.386 297.358L643.386 311.172"/>
+<path class="l1" d="M643.386 366.425L717.057 366.425"/>
+<path class="l1" d="M717.057 173.039L717.057 338.798"/>
+<path class="l1" d="M717.057 338.798L717.057 366.425"/>
+<path class="l1" d="M717.057 338.798L809.146 338.798"/>
+<circle class="l1" cx="238.196" cy="394.052" r="3.68354"/>
+<circle class="l1" cx="238.196" cy="394.052" r="3.68354"/>
+<circle class="l1" cx="238.196" cy="394.052" r="3.68354"/>
+<circle class="l1" cx="238.196" cy="394.052" r="3.68354"/>
+<circle class="l1" cx="182.943" cy="348.007" r="3.68354"/>
+<circle class="l1" cx="182.943" cy="348.007" r="3.68354"/>
+<circle class="l1" cx="182.943" cy="348.007" r="3.68354"/>
+<circle class="l1" cx="385.538" cy="338.798" r="3.68354"/>
+<circle class="l1" cx="385.538" cy="338.798" r="3.68354"/>
+<circle class="l1" cx="385.538" cy="338.798" r="3.68354"/>
+<circle class="l1" cx="293.449" cy="200.665" r="3.68354"/>
+<circle class="l1" cx="293.449" cy="200.665" r="3.68354"/>
+<circle class="l1" cx="293.449" cy="200.665" r="3.68354"/>
+<circle class="l1" cx="367.12" cy="145.412" r="3.68354"/>
+<circle class="l1" cx="367.12" cy="145.412" r="3.68354"/>
+<circle class="l1" cx="367.12" cy="145.412" r="3.68354"/>
+<circle class="l1" cx="385.538" cy="476.931" r="3.68354"/>
+<circle class="l1" cx="182.943" cy="476.931" r="3.68354"/>
+<circle class="l1" cx="293.449" cy="90.1591" r="3.68354"/>
+<circle class="l1" cx="293.449" cy="90.1591" r="3.68354"/>
+<circle class="l1" cx="532.88" cy="90.1591" r="3.68354"/>
+<circle class="l1" cx="293.449" cy="90.1591" r="3.68354"/>
+<circle class="l1" cx="385.538" cy="476.931" r="3.68354"/>
+<circle class="l1" cx="182.943" cy="476.931" r="3.68354"/>
+<circle class="l1" cx="385.538" cy="476.931" r="3.68354"/>
+<circle class="l1" cx="182.943" cy="476.931" r="3.68354"/>
+<circle class="l1" cx="717.057" cy="338.798" r="3.68354"/>
+<circle class="l1" cx="717.057" cy="338.798" r="3.68354"/>
+<circle class="l1" cx="717.057" cy="338.798" r="3.68354"/>
+<circle class="l1" cx="643.386" cy="200.665" r="3.68354"/>
+<circle class="l1" cx="643.386" cy="200.665" r="3.68354"/>
+<circle class="l1" cx="643.386" cy="200.665" r="3.68354"/>
+<circle class="l1" cx="532.88" cy="200.665" r="3.68354"/>
+<circle class="l1" cx="532.88" cy="200.665" r="3.68354"/>
+<circle class="l1" cx="532.88" cy="200.665" r="3.68354"/>
+<circle class="l1" cx="532.88" cy="90.1591" r="3.68354"/>
+<circle class="l1" cx="532.88" cy="90.1591" r="3.68354"/>
+</svg>
+</div></div>
+<div><h3>Devices</h3>
+<div class="scroll"><table class="dev"><thead><tr><th>Device</th><th>W/L (µm) × fingers</th><th>Role</th></tr></thead><tbody id="devs"></tbody></table></div>
+<p class="note">All transistors L = 1 µm for matching and output resistance. (W/L)<sub>6</sub>/(W/L)<sub>4</sub> = 2(W/L)<sub>7</sub>/(W/L)<sub>5</sub> = 10, which cancels systematic offset.</p>
+</div>
+</div></section>
+
+<style>
+#tapeout{background:var(--die);color:#e9ebee}
+#tapeout .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:center}
+#tapeout p,#tapeout td{color:#c9ced4}
+#tapeout th{color:#a3a9b1}#tapeout td,#tapeout th{border-color:#262a30}
+.tile{background:#0b0c0e;border:1px solid #262a30;border-radius:6px;padding:14px}
+.tile svg{width:100%;height:auto;max-height:560px;display:block}
+.stamp{display:inline-block;border:1px solid #e0624f;color:#ff8a78;padding:3px 10px;border-radius:4px;font-size:14px;margin-bottom:14px}
+@media(max-width:900px){#tapeout .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="tapeout" class="band"><div class="wrap">
+<div>
+<span class="stamp">Virtual tapeout · not fabricated</span>
+<h2>Sized for a Tiny Tapeout analog tile</h2>
+<p>The verified layout measures 130.6 × 61.3 µm, which fits inside a 1 × 2 analog tile (about 160 × 225 µm) on a SKY130 shuttle. The pin plan below is the proposed mapping onto the tile's analog pins; the power straps and template integration needed for a real submission are not part of this design.</p>
+<div class="scroll"><table><thead><tr><th>Tile pin</th><th>Signal</th><th>Function</th></tr></thead><tbody id="pins"></tbody></table></div>
+</div>
+<div class="tile"><svg id="tilesvg" role="img" aria-label="Top view of the layout placed in a 1 by 2 tile"></svg></div>
+</div></section>
+
+<style>
+#resources .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+#resources h2{grid-column:1/-1}
+.res{border-top:2px solid var(--ink);padding-top:12px}
+.res a{font-weight:600;font-size:17px;text-decoration:none}
+.res a:hover{text-decoration:underline}
+.res p{font-size:14.5px;color:var(--mute);margin-top:6px}
+footer{border-top:1px solid var(--line);padding:22px max(5vw,16px);font-size:14px;color:var(--mute)}
+@media(max-width:900px){#resources .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#resources .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="resources" class="band"><div class="wrap">
+<h2>Paper, code and design files</h2>
+<div class="res"><a id="l_paper" href="paper.pdf">Paper (PDF)</a><p>Design procedure, hand analysis, simulation and post-layout results.</p></div>
+<div class="res"><a id="l_git" href="https://github.com/arighnamukherjeeofficial/sky130-two-stage-miller-ota">GitHub repository</a><p>Schematics, netlists, testbenches, layout scripts and the GDS.</p></div>
+<div class="res"><a href="#layout">3D layout and live simulation</a><p>This page: orbit the extracted layout and run the model.</p></div>
+<div class="res"><a href="#schematic">Schematics</a><p>Xschem schematic of the amplifier and its testbench.</p></div>
+</div></section>
+<footer><div class="wrap">Arighna Mukherjee · Designed with Xschem, ngspice, Magic, Netgen and KLayout on the open-source SkyWater SKY130 PDK.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const D = {"pvt_pre":[["tt",-40,1.62,79.4,32.3,76.9,210],["tt",-40,1.8,84.0,32.7,77.1,234],["tt",-40,1.98,85.5,32.7,77.2,257],["tt",27,1.62,79.8,25.3,75.6,211],["tt",27,1.8,83.2,25.5,75.8,234],["tt",27,1.98,84.5,25.6,75.9,258],["tt",125,1.62,79.1,19.3,74.6,212],["tt",125,1.8,81.6,19.4,74.7,235],["tt",125,1.98,82.8,19.4,74.8,259],["ss",-40,1.62,78.3,30.5,76.0,209],["ss",-40,1.8,83.7,30.9,76.3,233],["ss",-40,1.98,85.3,31.0,76.4,256],["ss",27,1.62,79.2,24.3,74.8,210],["ss",27,1.8,83.0,24.5,75.0,234],["ss",27,1.98,84.4,24.5,75.1,257],["ss",125,1.62,78.8,18.7,74.4,211],["ss",125,1.8,81.5,18.7,74.5,235],["ss",125,1.98,82.9,18.8,74.5,258],["ff",-40,1.62,80.1,34.0,77.2,211],["ff",-40,1.8,84.1,34.3,77.4,234],["ff",-40,1.98,85.6,34.4,77.5,258],["ff",27,1.62,80.2,26.4,76.2,212],["ff",27,1.8,83.3,26.5,76.3,235],["ff",27,1.98,84.6,26.5,76.4,259],["ff",125,1.62,79.3,19.9,74.8,213],["ff",125,1.8,81.6,19.9,74.9,236],["ff",125,1.98,82.7,20.0,74.9,260],["sf",-40,1.62,72.8,32.0,74.3,211],["sf",-40,1.8,82.9,33.3,75.0,235],["sf",-40,1.98,84.9,33.5,75.1,258],["sf",27,1.62,76.0,25.7,73.7,212],["sf",27,1.8,82.3,26.1,74.0,236],["sf",27,1.98,84.0,26.2,74.1,259],["sf",125,1.62,77.2,19.7,73.7,213],["sf",125,1.8,81.0,19.9,73.8,237],["sf",125,1.98,82.6,19.9,73.9,260],["fs",-40,1.62,82.0,31.3,78.4,209],["fs",-40,1.8,84.8,31.5,78.6,232],["fs",-40,1.98,86.0,31.5,78.7,256],["fs",27,1.62,81.6,24.6,76.9,210],["fs",27,1.8,83.8,24.7,77.0,233],["fs",27,1.98,85.0,24.7,77.1,257],["fs",125,1.62,80.1,18.7,75.3,211],["fs",125,1.8,81.9,18.7,75.4,234],["fs",125,1.98,83.0,18.7,75.4,258]],"pvt_post":[["tt",-40,1.62,79.4,31.1,74.3,210],["tt",-40,1.8,84.0,31.5,74.6,234],["tt",-40,1.98,85.5,31.5,74.7,257],["tt",27,1.62,79.8,24.6,73.0,211],["tt",27,1.8,83.2,24.8,73.2,234],["tt",27,1.98,84.5,24.8,73.3,258],["tt",125,1.62,79.1,18.8,72.2,212],["tt",125,1.8,81.6,18.9,72.3,235],["tt",125,1.98,82.8,18.9,72.4,259],["ss",-40,1.62,78.3,29.4,73.3,209],["ss",-40,1.8,83.7,29.8,73.6,233],["ss",-40,1.98,85.3,29.9,73.8,256],["ss",27,1.62,79.2,23.5,72.2,210],["ss",27,1.8,83.0,23.7,72.4,234],["ss",27,1.98,84.4,23.8,72.5,257],["ss",125,1.62,78.8,18.2,71.9,211],["ss",125,1.8,81.5,18.3,72.0,235],["ss",125,1.98,82.9,18.3,72.1,258],["ff",-40,1.62,80.1,32.7,74.7,211],["ff",-40,1.8,84.1,33.0,74.9,234],["ff",-40,1.98,85.6,33.1,75.1,258],["ff",27,1.62,80.2,25.6,73.6,212],["ff",27,1.8,83.3,25.7,73.8,235],["ff",27,1.98,84.6,25.8,73.9,259],["ff",125,1.62,79.3,19.4,72.4,213],["ff",125,1.8,81.6,19.5,72.5,236],["ff",125,1.98,82.7,19.5,72.5,260],["sf",-40,1.62,72.8,30.9,71.9,211],["sf",-40,1.8,82.9,32.1,72.5,235],["sf",-40,1.98,84.9,32.2,72.6,258],["sf",27,1.62,76.0,24.9,71.1,212],["sf",27,1.8,82.3,25.3,71.4,236],["sf",27,1.98,84.0,25.4,71.5,259],["sf",125,1.62,77.2,19.3,71.3,213],["sf",125,1.8,81.0,19.4,71.4,237],["sf",125,1.98,82.6,19.5,71.5,260],["fs",-40,1.62,82.0,30.2,75.8,209],["fs",-40,1.8,84.8,30.4,75.9,232],["fs",-40,1.98,86.0,30.4,76.1,256],["fs",27,1.62,81.6,23.9,74.3,210],["fs",27,1.8,83.8,24.0,74.4,233],["fs",27,1.98,85.0,24.0,74.5,257],["fs",125,1.62,80.1,18.2,72.8,211],["fs",125,1.8,81.9,18.3,72.9,234],["fs",125,1.98,83.0,18.3,73.0,258]],"mc":[-0.896,-0.927,1.117,-0.512,2.53,-2.392,-2.594,-2.4,-0.231,1.224,-1.463,-1.093,-2.183,0.596,1.126,-0.035,-2.184,2.922,0.325,4.712,-0.666,-0.421,-5.635,-0.046,1.664,0.622,-0.866,0.887,1.822,2.184,2.276,-1.052,-2.218,-0.764,0.158,-3.35,-0.669,1.321,-0.099,-0.127,1.42,0.941,0.303,0.368,-3.631,0.821,-1.395,1.079,-2.333,0.106,3.594,1.749,-0.475,-0.083,-3.429,2.656,-1.761,1.193,1.496,0.083,-2.978,1.686,0.431,-3.713,0.308,0.318,1.569,3.96,-1.971,2.235,0.854,0.382,2.357,1.188,2.531,3.359,0.968,0.46,3.151,-0.503,3.248,-1.41,-3.023,2.831,-1.544,-0.72,0.95,0.607,-2.045,-1.106,-0.857,-0.833,-0.441,2.367,2.473,1.803,-1.726,0.033,2.028,0.887,-0.899,5.334,2.842,-3.034,2.183,-3.114,-1.968,0.857,2.152,0.019,-2.663,2.871,-0.753,-0.559,-0.818,1.167,-2.837,1.317,-1.469,-0.458,0.203,2.435,2.428,-1.751,-0.382,-2.311,-0.298,1.299,-2.086,-2.353,2.526,0.75,-4.844,2.596,-2.52,0.247,-2.478,1.873,-1.37,-2.398,2.401,-3.23,2.773,-0.97,-0.683,-2.765,0.553,-1.163,3.584,-0.235,1.436,-2.206,2.463,0.136,0.048,-3.128,2.011,-1.293,0.983,-3.205,-1.012,1.101,-1.169,-0.728,2.943,-1.249,-0.078,5.476,1.85,-0.981,-0.276,-0.238,-1.299,0.377,0.41,-1.216,0.035,2.481,2.518,-0.643,0.325,0.038,-0.519,-0.004,0.252,1.062,-0.938,3.166,-1.336,-0.663,3.261,-1.424,-1.461,-0.392,-1.804,0.538,-2.513,-0.287,1.629,-0.19],"noise":[[1.0,4397.32],[1.122,4178.09],[1.259,3969.92],[1.413,3772.27],[1.585,3584.58],[1.778,3406.34],[1.995,3237.09],[2.239,3076.34],[2.512,2923.68],[2.818,2778.7],[3.162,2640.99],[3.548,2510.18],[3.981,2385.94],[4.467,2267.92],[5.012,2155.81],[5.623,2049.31],[6.31,1948.13],[7.079,1852.0],[7.943,1760.68],[8.913,1673.91],[10.0,1591.47],[11.22,1513.13],[12.589,1438.7],[14.125,1367.96],[15.849,1300.75],[17.783,1236.87],[19.953,1176.17],[22.387,1118.48],[25.119,1063.65],[28.184,1011.54],[31.623,962.01],[35.481,914.93],[39.811,870.18],[44.668,827.64],[50.119,787.21],[56.234,748.77],[63.096,712.23],[70.795,677.49],[79.433,644.47],[89.125,613.07],[100.0,583.22],[112.202,554.84],[125.893,527.86],[141.254,502.2],[158.489,477.8],[177.828,454.61],[199.526,432.55],[223.872,411.58],[251.189,391.63],[281.838,372.67],[316.228,354.64],[354.813,337.49],[398.107,321.18],[446.684,305.67],[501.187,290.92],[562.341,276.89],[630.957,263.55],[707.946,250.87],[794.328,238.81],[891.251,227.33],[1000.0,216.42],[1122.018,206.05],[1258.925,196.18],[1412.538,186.8],[1584.893,177.88],[1778.279,169.4],[1995.262,161.33],[2238.721,153.66],[2511.886,146.37],[2818.383,139.43],[3162.278,132.84],[3548.134,126.58],[3981.072,120.62],[4466.836,114.96],[5011.872,109.58],[5623.413,104.47],[6309.573,99.61],[7079.458,95.0],[7943.282,90.61],[8912.509,86.45],[10000.0,82.5],[11220.184,78.75],[12589.254,75.19],[14125.375,71.81],[15848.932,68.6],[17782.794,65.56],[19952.623,62.68],[22387.211,59.95],[25118.864,57.36],[28183.829,54.91],[31622.777,52.59],[35481.339,50.4],[39810.717,48.33],[44668.359,46.37],[50118.723,44.52],[56234.132,42.77],[63095.734,41.12],[70794.578,39.57],[79432.823,38.11],[89125.094,36.73],[100000.0,35.44],[112201.845,34.23],[125892.541,33.09],[141253.754,32.02],[158489.319,31.02],[177827.941,30.09],[199526.231,29.21],[223872.114,28.4],[251188.643,27.64],[281838.293,26.94],[316227.766,26.28],[354813.389,25.67],[398107.171,25.11],[446683.592,24.59],[501187.234,24.11],[562341.325,23.66],[630957.344,23.26],[707945.784,22.88],[794328.235,22.54],[891250.938,22.23],[1000000.0,21.95],[1122018.45,21.69],[1258925.41,21.46],[1412537.54,21.26],[1584893.19,21.08],[1778279.41,20.93],[1995262.31,20.8],[2238721.14,20.7],[2511886.43,20.62],[2818382.93,20.57],[3162277.66,20.56],[3548133.89,20.57],[3981071.71,20.63],[4466835.92,20.72],[5011872.34,20.87],[5623413.25,21.07],[6309573.44,21.33],[7079457.84,21.67],[7943282.35,22.09],[8912509.38,22.61],[10000000.0,23.24],[11220184.5,23.99],[12589254.1,24.88],[14125375.4,25.91],[15848931.9,27.09],[17782794.1,28.43],[19952623.1,29.93],[22387211.4,31.58],[25118864.3,33.36],[28183829.3,35.27],[31622776.6,37.28],[35481338.9,39.38],[39810717.1,41.54],[44668359.2,43.76],[50118723.4,46.06],[56234132.5,48.47],[63095734.4,51.01],[70794578.4,53.76],[79432823.5,56.77],[89125093.8,60.1],[100000000.0,63.8]],"bode_ngspice":[[1.0,83.16,-0.0],[1.096,83.16,-0.0],[1.202,83.16,-0.0],[1.318,83.16,-0.0],[1.445,83.16,-0.1],[1.585,83.16,-0.1],[1.738,83.16,-0.1],[1.905,83.16,-0.1],[2.089,83.16,-0.1],[2.291,83.16,-0.1],[2.512,83.16,-0.1],[2.754,83.16,-0.1],[3.02,83.16,-0.1],[3.311,83.16,-0.1],[3.631,83.16,-0.1],[3.981,83.16,-0.1],[4.365,83.16,-0.2],[4.786,83.16,-0.2],[5.248,83.16,-0.2],[5.754,83.16,-0.2],[6.31,83.16,-0.2],[6.918,83.16,-0.2],[7.586,83.16,-0.3],[8.318,83.16,-0.3],[9.12,83.16,-0.3],[10.0,83.16,-0.4],[10.965,83.16,-0.4],[12.023,83.16,-0.4],[13.183,83.16,-0.5],[14.454,83.16,-0.5],[15.849,83.16,-0.6],[17.378,83.16,-0.6],[19.055,83.16,-0.7],[20.893,83.16,-0.8],[22.909,83.16,-0.8],[25.119,83.16,-0.9],[27.542,83.16,-1.0],[30.2,83.16,-1.1],[33.113,83.16,-1.2],[36.308,83.16,-1.3],[39.811,83.16,-1.4],[43.652,83.16,-1.6],[47.863,83.16,-1.7],[52.481,83.15,-1.9],[57.544,83.15,-2.1],[63.096,83.15,-2.3],[69.183,83.15,-2.5],[75.858,83.15,-2.7],[83.176,83.15,-3.0],[91.201,83.15,-3.3],[100.0,83.14,-3.6],[109.648,83.14,-4.0],[120.226,83.13,-4.3],[131.826,83.13,-4.8],[144.544,83.12,-5.2],[158.489,83.12,-5.7],[173.78,83.11,-6.3],[190.546,83.1,-6.9],[208.93,83.08,-7.5],[229.087,83.07,-8.2],[251.189,83.05,-9.0],[275.423,83.03,-9.9],[301.995,83.0,-10.8],[331.131,82.97,-11.8],[363.078,82.94,-12.9],[398.107,82.89,-14.1],[436.516,82.84,-15.4],[478.63,82.78,-16.8],[524.807,82.71,-18.3],[575.44,82.62,-19.9],[630.957,82.52,-21.7],[691.831,82.4,-23.6],[758.578,82.26,-25.6],[831.764,82.1,-27.7],[912.011,81.92,-29.9],[1000.0,81.7,-32.2],[1096.478,81.46,-34.7],[1202.264,81.19,-37.2],[1318.257,80.88,-39.7],[1445.44,80.53,-42.4],[1584.893,80.15,-45.0],[1737.801,79.73,-47.6],[1905.461,79.28,-50.2],[2089.296,78.79,-52.8],[2290.868,78.26,-55.3],[2511.886,77.71,-57.7],[2754.229,77.12,-60.1],[3019.952,76.51,-62.3],[3311.311,75.87,-64.4],[3630.781,75.2,-66.4],[3981.072,74.52,-68.3],[4365.158,73.82,-70.0],[4786.301,73.11,-71.7],[5248.075,72.38,-73.2],[5754.399,71.64,-74.6],[6309.573,70.9,-75.9],[6918.31,70.14,-77.1],[7585.776,69.38,-78.2],[8317.638,68.61,-79.2],[9120.108,67.83,-80.1],[10000.0,67.05,-81.0],[10964.782,66.27,-81.8],[12022.644,65.49,-82.5],[13182.567,64.7,-83.1],[14454.398,63.91,-83.7],[15848.932,63.12,-84.3],[17378.008,62.33,-84.8],[19054.607,61.53,-85.3],[20892.961,60.74,-85.7],[22908.677,59.94,-86.1],[25118.864,59.15,-86.4],[27542.287,58.35,-86.7],[30199.517,57.55,-87.0],[33113.112,56.75,-87.3],[36307.806,55.95,-87.5],[39810.717,55.16,-87.7],[43651.583,54.36,-87.9],[47863.009,53.56,-88.1],[52480.746,52.76,-88.3],[57543.994,51.96,-88.4],[63095.734,51.16,-88.6],[69183.097,50.36,-88.7],[75857.758,49.56,-88.8],[83176.377,48.76,-88.9],[91201.084,47.96,-89.0],[100000.0,47.16,-89.1],[109647.82,46.36,-89.2],[120226.443,45.56,-89.3],[131825.674,44.76,-89.4],[144543.977,43.96,-89.4],[158489.319,43.16,-89.5],[173780.083,42.36,-89.5],[190546.072,41.56,-89.6],[208929.613,40.76,-89.6],[229086.765,39.96,-89.7],[251188.643,39.16,-89.7],[275422.87,38.36,-89.8],[301995.172,37.56,-89.8],[331131.121,36.76,-89.9],[363078.055,35.96,-89.9],[398107.171,35.16,-89.9],[436515.832,34.36,-90.0],[478630.092,33.56,-90.0],[524807.46,32.76,-90.0],[575439.937,31.96,-90.1],[630957.344,31.16,-90.1],[691830.971,30.36,-90.1],[758577.575,29.56,-90.2],[831763.771,28.76,-90.2],[912010.839,27.96,-90.3],[1000000.0,27.16,-90.3],[1096478.2,26.36,-90.4],[1202264.43,25.57,-90.4],[1318256.74,24.77,-90.5],[1445439.77,23.97,-90.5],[1584893.19,23.17,-90.6],[1737800.83,22.37,-90.6],[1905460.72,21.57,-90.7],[2089296.13,20.77,-90.8],[2290867.65,19.97,-90.9],[2511886.43,19.17,-91.0],[2754228.7,18.38,-91.1],[3019951.72,17.58,-91.2],[3311311.21,16.78,-91.3],[3630780.55,15.99,-91.5],[3981071.71,15.19,-91.6],[4365158.32,14.4,-91.8],[4786300.92,13.61,-91.9],[5248074.6,12.81,-92.1],[5754399.37,12.02,-92.4],[6309573.44,11.24,-92.6],[6918309.71,10.45,-92.9],[7585775.75,9.67,-93.2],[8317637.71,8.89,-93.5],[9120108.39,8.12,-93.9],[10000000.0,7.35,-94.3],[10964782.0,6.58,-94.8],[12022644.3,5.82,-95.3],[13182567.4,5.07,-95.9],[14454397.7,4.33,-96.6],[15848931.9,3.6,-97.4],[17378008.3,2.87,-98.4],[19054607.2,2.16,-99.4],[20892961.3,1.47,-100.7],[22908676.5,0.78,-102.2],[25118864.3,0.11,-103.9],[27542287.0,-0.55,-105.9],[30199517.2,-1.2,-108.3],[33113112.1,-1.85,-111.1],[36307805.5,-2.49,-114.3],[39810717.1,-3.15,-118.1],[43651583.2,-3.82,-122.5],[47863009.2,-4.54,-127.5],[52480746.0,-5.31,-133.2],[57543993.7,-6.16,-139.4],[63095734.4,-7.1,-146.2],[69183097.1,-8.16,-153.4],[75857757.5,-9.34,-160.8],[83176377.1,-10.63,-168.3],[91201083.9,-12.04,-175.8],[100000000.0,-13.54,-183.1],[109647820.0,-15.12,-190.1],[120226443.0,-16.75,-196.8],[131825674.0,-18.42,-203.2],[144543977.0,-20.1,-209.3],[158489319.0,-21.78,-215.0],[173780083.0,-23.45,-220.5],[190546072.0,-25.09,-225.8],[208929613.0,-26.68,-230.9],[229086765.0,-28.22,-235.9],[251188643.0,-29.7,-240.8],[275422870.0,-31.11,-245.6],[301995172.0,-32.44,-250.4],[331131121.0,-33.69,-255.1],[363078055.0,-34.86,-259.9],[398107171.0,-35.95,-264.7],[436515832.0,-36.95,-269.4],[478630092.0,-37.87,-274.1],[524807460.0,-38.71,-278.9],[575439937.0,-39.46,-283.5],[630957344.0,-40.15,-288.1],[691830971.0,-40.76,-292.6],[758577575.0,-41.3,-297.0],[831763771.0,-41.78,-301.2],[912010839.0,-42.2,-305.2],[1000000000.0,-42.56,-309.1]],"tran_ngspice":[[900.14,0.8,0.7999],[902.14,0.8,0.7999],[904.14,0.8,0.7999],[906.14,0.8,0.7999],[908.14,0.8,0.7999],[910.14,0.8,0.7999],[912.14,0.8,0.7999],[914.14,0.8,0.7999],[916.14,0.8,0.7999],[918.14,0.8,0.7999],[920.14,0.8,0.7999],[922.14,0.8,0.7999],[924.14,0.8,0.7999],[926.14,0.8,0.7999],[928.14,0.8,0.7999],[930.14,0.8,0.7999],[932.14,0.8,0.7999],[934.14,0.8,0.7999],[936.14,0.8,0.7999],[938.14,0.8,0.7999],[940.14,0.8,0.7999],[942.14,0.8,0.7999],[944.14,0.8,0.7999],[946.14,0.8,0.7999],[948.14,0.8,0.7999],[950.14,0.8,0.7999],[952.14,0.8,0.7999],[954.14,0.8,0.7999],[956.14,0.8,0.7999],[958.14,0.8,0.7999],[960.14,0.8,0.7999],[962.14,0.8,0.7999],[964.14,0.8,0.7999],[966.14,0.8,0.7999],[968.14,0.8,0.7999],[970.14,0.8,0.7999],[972.14,0.8,0.7999],[974.14,0.8,0.7999],[976.14,0.8,0.7999],[978.14,0.8,0.7999],[980.14,0.8,0.7999],[982.14,0.8,0.7999],[984.14,0.8,0.7999],[986.14,0.8,0.7999],[988.14,0.8,0.7999],[990.14,0.8,0.7999],[992.14,0.8,0.7999],[994.14,0.8,0.7999],[996.14,0.8,0.7999],[998.14,0.8,0.7999],[1000.0,0.8,0.7999],[1000.75,1.025,0.8061],[1001.35,1.1,0.8092],[1003.25,1.1,0.8256],[1005.25,1.1,0.8508],[1007.25,1.1,0.8789],[1009.25,1.1,0.9064],[1011.25,1.1,0.9325],[1013.25,1.1,0.9574],[1015.25,1.1,0.9816],[1017.25,1.1,1.005],[1019.25,1.1,1.0274],[1021.25,1.1,1.048],[1023.25,1.1,1.0659],[1025.25,1.1,1.0799],[1027.25,1.1,1.0888],[1029.25,1.1,1.0928],[1031.25,1.1,1.0938],[1033.25,1.1,1.0938],[1035.25,1.1,1.0941],[1037.25,1.1,1.095],[1039.25,1.1,1.0962],[1041.25,1.1,1.0975],[1043.25,1.1,1.0984],[1045.25,1.1,1.0989],[1047.25,1.1,1.0992],[1049.25,1.1,1.0994],[1051.25,1.1,1.0994],[1053.25,1.1,1.0995],[1055.25,1.1,1.0996],[1057.25,1.1,1.0997],[1059.25,1.1,1.0998],[1061.25,1.1,1.0998],[1063.25,1.1,1.0999],[1065.25,1.1,1.0999],[1067.25,1.1,1.0999],[1069.25,1.1,1.0999],[1071.25,1.1,1.0999],[1073.25,1.1,1.0999],[1075.25,1.1,1.0999],[1077.25,1.1,1.0999],[1079.25,1.1,1.0999],[1081.25,1.1,1.0999],[1083.25,1.1,1.0999],[1085.25,1.1,1.0999],[1087.25,1.1,1.0999],[1089.25,1.1,1.0999],[1091.25,1.1,1.0999],[1093.25,1.1,1.0999],[1095.25,1.1,1.0999],[1097.25,1.1,1.0999],[1099.25,1.1,1.0999],[1101.25,1.1,1.0999],[1103.25,1.1,1.0999],[1105.25,1.1,1.0999],[1107.25,1.1,1.0999],[1109.25,1.1,1.0999],[1111.25,1.1,1.0999],[1113.25,1.1,1.0999],[1115.25,1.1,1.0999],[1117.25,1.1,1.0999],[1119.25,1.1,1.0999],[1121.25,1.1,1.0999],[1123.25,1.1,1.0999],[1125.25,1.1,1.0999],[1127.25,1.1,1.0999],[1129.25,1.1,1.0999],[1131.25,1.1,1.0999],[1133.25,1.1,1.0999],[1135.25,1.1,1.0999],[1137.25,1.1,1.0999],[1139.25,1.1,1.0999],[1141.25,1.1,1.0999],[1143.25,1.1,1.0999],[1145.25,1.1,1.0999],[1147.25,1.1,1.0999],[1149.25,1.1,1.0999],[1151.25,1.1,1.0999],[1153.25,1.1,1.0999],[1155.25,1.1,1.0999],[1157.25,1.1,1.0999],[1159.25,1.1,1.0999],[1161.25,1.1,1.0999],[1163.25,1.1,1.0999],[1165.25,1.1,1.0999],[1167.25,1.1,1.0999],[1169.25,1.1,1.0999],[1171.25,1.1,1.0999],[1173.25,1.1,1.0999],[1175.25,1.1,1.0999],[1177.25,1.1,1.0999],[1179.25,1.1,1.0999],[1181.25,1.1,1.0999],[1183.25,1.1,1.0999],[1185.25,1.1,1.0999],[1187.25,1.1,1.0999],[1189.25,1.1,1.0999],[1191.25,1.1,1.0999],[1193.25,1.1,1.0999],[1195.25,1.1,1.0999],[1197.25,1.1,1.0999],[1199.25,1.1,1.0999],[1201.25,1.1,1.0999],[1203.25,1.1,1.0999],[1205.25,1.1,1.0999],[1207.25,1.1,1.0999],[1209.25,1.1,1.0999],[1211.25,1.1,1.0999],[1213.25,1.1,1.0999],[1215.25,1.1,1.0999],[1217.25,1.1,1.0999],[1219.25,1.1,1.0999],[1221.25,1.1,1.0999],[1223.25,1.1,1.0999],[1225.25,1.1,1.0999],[1227.25,1.1,1.0999],[1229.25,1.1,1.0999],[1231.25,1.1,1.0999],[1233.25,1.1,1.0999],[1235.25,1.1,1.0999],[1237.25,1.1,1.0999],[1239.25,1.1,1.0999],[1241.25,1.1,1.0999],[1243.25,1.1,1.0999],[1245.25,1.1,1.0999],[1247.25,1.1,1.0999],[1249.25,1.1,1.0999],[1251.25,1.1,1.0999],[1253.25,1.1,1.0999],[1255.25,1.1,1.0999],[1257.25,1.1,1.0999],[1259.25,1.1,1.0999],[1261.25,1.1,1.0999],[1263.25,1.1,1.0999],[1265.25,1.1,1.0999],[1267.25,1.1,1.0999],[1269.25,1.1,1.0999],[1271.25,1.1,1.0999],[1273.25,1.1,1.0999],[1275.25,1.1,1.0999],[1277.25,1.1,1.0999],[1279.25,1.1,1.0999],[1281.25,1.1,1.0999],[1283.25,1.1,1.0999],[1285.25,1.1,1.0999],[1287.25,1.1,1.0999],[1289.25,1.1,1.0999],[1291.25,1.1,1.0999],[1293.25,1.1,1.0999],[1295.25,1.1,1.0999],[1297.25,1.1,1.0999],[1299.25,1.1,1.0999],[1301.25,1.1,1.0999],[1303.25,1.1,1.0999],[1305.25,1.1,1.0999],[1307.25,1.1,1.0999],[1309.25,1.1,1.0999],[1311.25,1.1,1.0999],[1313.25,1.1,1.0999],[1315.25,1.1,1.0999],[1317.25,1.1,1.0999],[1319.25,1.1,1.0999],[1321.25,1.1,1.0999],[1323.25,1.1,1.0999],[1325.25,1.1,1.0999],[1327.25,1.1,1.0999],[1329.25,1.1,1.0999],[1331.25,1.1,1.0999],[1333.25,1.1,1.0999],[1335.25,1.1,1.0999],[1337.25,1.1,1.0999],[1339.25,1.1,1.0999],[1341.25,1.1,1.0999],[1343.25,1.1,1.0999],[1345.25,1.1,1.0999],[1347.25,1.1,1.0999],[1349.25,1.1,1.0999],[1351.25,1.1,1.0999],[1353.25,1.1,1.0999],[1355.25,1.1,1.0999],[1357.25,1.1,1.0999],[1359.25,1.1,1.0999],[1361.25,1.1,1.0999],[1363.25,1.1,1.0999],[1365.25,1.1,1.0999],[1367.25,1.1,1.0999],[1369.25,1.1,1.0999],[1371.25,1.1,1.0999],[1373.25,1.1,1.0999],[1375.25,1.1,1.0999],[1377.25,1.1,1.0999],[1379.25,1.1,1.0999],[1381.25,1.1,1.0999],[1383.25,1.1,1.0999],[1385.25,1.1,1.0999],[1387.25,1.1,1.0999],[1389.25,1.1,1.0999],[1391.25,1.1,1.0999],[1393.25,1.1,1.0999],[1395.25,1.1,1.0999],[1397.25,1.1,1.0999],[1399.25,1.1,1.0999],[1401.25,1.1,1.0999],[1403.25,1.1,1.0999],[1405.25,1.1,1.0999],[1407.25,1.1,1.0999],[1409.25,1.1,1.0999],[1411.25,1.1,1.0999],[1413.25,1.1,1.0999],[1415.25,1.1,1.0999],[1417.25,1.1,1.0999],[1419.25,1.1,1.0999],[1421.25,1.1,1.0999],[1423.25,1.1,1.0999],[1425.25,1.1,1.0999],[1427.25,1.1,1.0999],[1429.25,1.1,1.0999],[1431.25,1.1,1.0999],[1433.25,1.1,1.0999],[1435.25,1.1,1.0999],[1437.25,1.1,1.0999],[1439.25,1.1,1.0999],[1441.25,1.1,1.0999],[1443.25,1.1,1.0999],[1445.25,1.1,1.0999],[1447.25,1.1,1.0999],[1449.25,1.1,1.0999],[1451.25,1.1,1.0999],[1453.25,1.1,1.0999],[1455.25,1.1,1.0999],[1457.25,1.1,1.0999],[1459.25,1.1,1.0999],[1461.25,1.1,1.0999],[1463.25,1.1,1.0999],[1465.25,1.1,1.0999],[1467.25,1.1,1.0999],[1469.25,1.1,1.0999],[1471.25,1.1,1.0999],[1473.25,1.1,1.0999],[1475.25,1.1,1.0999],[1477.25,1.1,1.0999],[1479.25,1.1,1.0999],[1481.25,1.1,1.0999],[1483.25,1.1,1.0999],[1485.25,1.1,1.0999],[1487.25,1.1,1.0999],[1489.25,1.1,1.0999],[1491.25,1.1,1.0999],[1493.25,1.1,1.0999],[1495.25,1.1,1.0999],[1497.25,1.1,1.0999],[1499.25,1.1,1.0999],[1501.25,1.1,1.0999],[1503.25,1.1,1.0999],[1505.25,1.1,1.0999],[1507.25,1.1,1.0999],[1509.25,1.1,1.0999],[1511.25,1.1,1.0999],[1513.25,1.1,1.0999],[1515.25,1.1,1.0999],[1517.25,1.1,1.0999],[1519.25,1.1,1.0999],[1521.25,1.1,1.0999],[1523.25,1.1,1.0999],[1525.25,1.1,1.0999],[1527.25,1.1,1.0999],[1529.25,1.1,1.0999],[1531.25,1.1,1.0999],[1533.25,1.1,1.0999],[1535.25,1.1,1.0999],[1537.25,1.1,1.0999],[1539.25,1.1,1.0999],[1541.25,1.1,1.0999],[1543.25,1.1,1.0999],[1545.25,1.1,1.0999],[1547.25,1.1,1.0999],[1549.25,1.1,1.0999],[1551.25,1.1,1.0999],[1553.25,1.1,1.0999],[1555.25,1.1,1.0999],[1557.25,1.1,1.0999],[1559.25,1.1,1.0999],[1561.25,1.1,1.0999],[1563.25,1.1,1.0999],[1565.25,1.1,1.0999],[1567.25,1.1,1.0999],[1569.25,1.1,1.0999],[1571.25,1.1,1.0999],[1573.25,1.1,1.0999],[1575.25,1.1,1.0999],[1577.25,1.1,1.0999],[1579.25,1.1,1.0999],[1581.25,1.1,1.0999],[1583.25,1.1,1.0999],[1585.25,1.1,1.0999],[1587.25,1.1,1.0999],[1589.25,1.1,1.0999],[1591.25,1.1,1.0999],[1593.25,1.1,1.0999],[1595.25,1.1,1.0999],[1597.25,1.1,1.0999],[1599.25,1.1,1.0999],[1601.25,1.1,1.0999],[1603.25,1.1,1.0999],[1605.25,1.1,1.0999],[1607.25,1.1,1.0999],[1609.25,1.1,1.0999],[1611.25,1.1,1.0999],[1613.25,1.1,1.0999],[1615.25,1.1,1.0999],[1617.25,1.1,1.0999],[1619.25,1.1,1.0999],[1621.25,1.1,1.0999],[1623.25,1.1,1.0999],[1625.25,1.1,1.0999],[1627.25,1.1,1.0999],[1629.25,1.1,1.0999],[1631.25,1.1,1.0999],[1633.25,1.1,1.0999],[1635.25,1.1,1.0999],[1637.25,1.1,1.0999],[1639.25,1.1,1.0999],[1641.25,1.1,1.0999],[1643.25,1.1,1.0999],[1645.25,1.1,1.0999],[1647.25,1.1,1.0999],[1649.25,1.1,1.0999],[1651.25,1.1,1.0999],[1653.25,1.1,1.0999],[1655.25,1.1,1.0999],[1657.25,1.1,1.0999],[1659.25,1.1,1.0999],[1661.25,1.1,1.0999],[1663.25,1.1,1.0999],[1665.25,1.1,1.0999],[1667.25,1.1,1.0999],[1669.25,1.1,1.0999],[1671.25,1.1,1.0999],[1673.25,1.1,1.0999],[1675.25,1.1,1.0999],[1677.25,1.1,1.0999],[1679.25,1.1,1.0999],[1681.25,1.1,1.0999],[1683.25,1.1,1.0999],[1685.25,1.1,1.0999],[1687.25,1.1,1.0999],[1689.25,1.1,1.0999],[1691.25,1.1,1.0999],[1693.25,1.1,1.0999],[1695.25,1.1,1.0999],[1697.25,1.1,1.0999],[1699.25,1.1,1.0999],[1701.25,1.1,1.0999],[1703.25,1.1,1.0999],[1705.25,1.1,1.0999],[1707.25,1.1,1.0999],[1709.25,1.1,1.0999],[1711.25,1.1,1.0999],[1713.25,1.1,1.0999],[1715.25,1.1,1.0999],[1717.25,1.1,1.0999],[1719.25,1.1,1.0999],[1721.25,1.1,1.0999],[1723.25,1.1,1.0999],[1725.25,1.1,1.0999],[1727.25,1.1,1.0999],[1729.25,1.1,1.0999],[1731.25,1.1,1.0999],[1733.25,1.1,1.0999],[1735.25,1.1,1.0999],[1737.25,1.1,1.0999],[1739.25,1.1,1.0999],[1741.25,1.1,1.0999],[1743.25,1.1,1.0999],[1745.25,1.1,1.0999],[1747.25,1.1,1.0999],[1749.25,1.1,1.0999],[1751.25,1.1,1.0999],[1753.25,1.1,1.0999],[1755.25,1.1,1.0999],[1757.25,1.1,1.0999],[1759.25,1.1,1.0999],[1761.25,1.1,1.0999],[1763.25,1.1,1.0999],[1765.25,1.1,1.0999],[1767.25,1.1,1.0999],[1769.25,1.1,1.0999],[1771.25,1.1,1.0999],[1773.25,1.1,1.0999],[1775.25,1.1,1.0999],[1777.25,1.1,1.0999],[1779.25,1.1,1.0999],[1781.25,1.1,1.0999],[1783.25,1.1,1.0999],[1785.25,1.1,1.0999],[1787.25,1.1,1.0999],[1789.25,1.1,1.0999],[1791.25,1.1,1.0999],[1793.25,1.1,1.0999],[1795.25,1.1,1.0999],[1797.25,1.1,1.0999],[1799.25,1.1,1.0999],[1801.25,1.1,1.0999],[1803.25,1.1,1.0999],[1805.25,1.1,1.0999],[1807.25,1.1,1.0999],[1809.25,1.1,1.0999],[1811.25,1.1,1.0999],[1813.25,1.1,1.0999],[1815.25,1.1,1.0999],[1817.25,1.1,1.0999],[1819.25,1.1,1.0999],[1821.25,1.1,1.0999],[1823.25,1.1,1.0999],[1825.25,1.1,1.0999],[1827.25,1.1,1.0999],[1829.25,1.1,1.0999],[1831.25,1.1,1.0999],[1833.25,1.1,1.0999],[1835.25,1.1,1.0999],[1837.25,1.1,1.0999],[1839.25,1.1,1.0999],[1841.25,1.1,1.0999],[1843.25,1.1,1.0999],[1845.25,1.1,1.0999],[1847.25,1.1,1.0999],[1849.25,1.1,1.0999],[1851.25,1.1,1.0999],[1853.25,1.1,1.0999],[1855.25,1.1,1.0999],[1857.25,1.1,1.0999],[1859.25,1.1,1.0999],[1861.25,1.1,1.0999],[1863.25,1.1,1.0999],[1865.25,1.1,1.0999],[1867.25,1.1,1.0999],[1869.25,1.1,1.0999],[1871.25,1.1,1.0999],[1873.25,1.1,1.0999],[1875.25,1.1,1.0999],[1877.25,1.1,1.0999],[1879.25,1.1,1.0999],[1881.25,1.1,1.0999],[1883.25,1.1,1.0999],[1885.25,1.1,1.0999],[1887.25,1.1,1.0999],[1889.25,1.1,1.0999],[1891.25,1.1,1.0999],[1893.25,1.1,1.0999],[1895.25,1.1,1.0999],[1897.25,1.1,1.0999],[1899.25,1.1,1.0999]],"summary":{"pre":{"a0":83.2,"ugf":25.5,"pm":75.8,"gm":12.9,"sr":[11.9,11.8],"ts":57,"p":234},"post":{"a0":83.2,"ugf":24.8,"pm":73.2,"gm":13.2,"sr":[11.8,11.5],"ts":52,"p":234},"psrr":[81.4,79.0],"noise1k":216,"noise1M":22,"swing":[0.16,1.66],"icmr":[0.75,1.175],"mc":[0.059,1.94]}};
+// OTA behavioural model, calibrated to ngspice (SKY130 TT, 27 C, VDD 1.8 V)
+// Small signal: two-stage nodal model with Miller Cc + Rz, mirror pole, excess delay.
+// Large signal: tanh input pair (slews at Itail), clipped second stage, output swing limits.
+const OTA = {
+  base: {gm1: 207.4e-6, g1: 1.643e-6, gm6: 1.3316e-3, g2: 11.67e-6, C1: 0.98e-12, Cn1: 0.212e-12,
+         gm3: 125.1e-6, C2x: 0.104e-12, CL: 2e-12, Cc: 1.4e-12, Rz: 3305, Itail: 18.65e-6, I7: 101.6e-6,
+         tau: 0.54e-9, vlo: 0.155, vhi: 1.658},
+  // scale bias-dependent parameters with Ibias (uA, nominal 10)
+  params(o) {
+    const b = this.base, k = o.ib / 10, p = Object.assign({}, b);
+    p.gm1 = b.gm1 * k ** 0.8; p.gm3 = b.gm3 * k ** 0.6; p.gm6 = b.gm6 * k ** 0.55;
+    p.g1 = b.g1 * k; p.g2 = b.g2 * k; p.Itail = b.Itail * k; p.I7 = b.I7 * k;
+    p.CL = o.cl * 1e-12; p.Cc = o.cc * 1e-12; p.Rz = o.rz * 1e3;
+    return p;
+  },
+  H(p, f) { // complex response vo/vid at f (Hz), returns [re, im]
+    const w = 2 * Math.PI * f, C = (a, b) => [a, b];
+    const add = (a, b) => [a[0] + b[0], a[1] + b[1]], mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+    const div = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+    const pm = p.gm3 / p.Cn1;
+    const Gm = mul(C(p.gm1 / 2, 0), add(C(1, 0), div(C(1, 0), C(1, w / pm))));
+    const Yc = div(C(1, 0), C(p.Rz, -1 / (w * p.Cc)));           // 1/(Rz + 1/sCc)
+    const a11 = add(C(p.g1, w * p.C1), Yc), a12 = [-Yc[0], -Yc[1]];
+    const a21 = add(C(p.gm6, 0), [-Yc[0], -Yc[1]]), a22 = add(C(p.g2, w * (p.CL + p.C2x)), Yc);
+    const det = add(mul(a11, a22), [-mul(a12, a21)[0], -mul(a12, a21)[1]]);
+    const vo = div(mul(a21, Gm), det);
+    return mul(vo, C(Math.cos(-w * p.tau), Math.sin(-w * p.tau)));
+  },
+  bode(p) {
+    const out = []; let ph0 = null, prev = 0, unwrap = 0;
+    for (let i = 0; i <= 360; i++) {
+      const f = 10 ** (i / 40), h = this.H(p, f);
+      let ph = Math.atan2(h[1], h[0]) * 180 / Math.PI;
+      if (ph0 !== null) { while (ph + unwrap - prev > 180) unwrap -= 360; while (ph + unwrap - prev < -180) unwrap += 360; }
+      ph += unwrap; prev = ph; ph0 = ph;
+      out.push([f, 20 * Math.log10(Math.hypot(h[0], h[1])), ph]);
+    }
+    const r = {a0: out[0][1], ugf: null, pm: null, data: out};
+    for (let i = 1; i < out.length; i++) if (out[i - 1][1] >= 0 && out[i][1] < 0) {
+      const t = out[i - 1][1] / (out[i - 1][1] - out[i][1]);
+      r.ugf = 10 ** (Math.log10(out[i - 1][0]) + t * (Math.log10(out[i][0]) - Math.log10(out[i - 1][0])));
+      r.pm = 180 + out[i - 1][2] + t * (out[i][2] - out[i - 1][2]); break;
+    }
+    return r;
+  },
+  step(p, v0 = 0.6, v1 = 1.2, T = 1e-6) { // unity-gain follower, input step at t = 0.1T
+    const dt = 2e-11, n = Math.round(T / dt), C2 = p.CL + p.C2x, pm = p.gm3 / p.Cn1, Rz = Math.max(p.Rz, 200); // 200 ohm floor keeps the explicit solver stable
+    let v1n = 0, vo = v0, vc = 0, im = p.Itail / 2;  // deviations of n2 from op, output, Cc-branch voltage, mirror current
+    const vdel = [], nd = Math.max(1, Math.round(p.tau / dt)); for (let i = 0; i < nd; i++) vdel.push(v0);
+    const res = []; const every = Math.round(n / 500);
+    for (let i = 0; i < n; i++) {
+      const t = i * dt, vin = t < 0.1 * T ? v0 : v1;
+      const vfb = vdel[i % nd]; vdel[i % nd] = vo;            // excess delay in the feedback path
+      const x = p.gm1 * (vin - vfb) / p.Itail, th = Math.tanh(x);
+      const iM2 = p.Itail / 2 * (1 + th), iM1 = p.Itail / 2 * (1 - th);
+      im += dt * pm * (iM1 - im);                              // mirror pole
+      const inj = im - iM2;                                    // current into n2
+      const ic = (v1n - (vo - v0) - vc) / Rz;                // Cc branch current n2 -> out
+      const i6 = Math.max(0, p.I7 - p.gm6 * v1n);              // M6 current (clipped)
+      v1n += dt * (inj - p.g1 * v1n - ic) / p.C1;
+      vc += dt * ic / p.Cc;
+      vo += dt * (i6 - p.I7 - p.g2 * (vo - v0) + ic) / C2;
+      vo = Math.min(p.vhi, Math.max(p.vlo, vo));
+      if (i % every === 0) res.push([t, vin, vo]);
+    }
+    // slew (10-90 %) and 0.1 % settling of the step
+    const dv = v1 - v0, lo = v0 + 0.1 * dv, hi = v0 + 0.9 * dv; let t10 = null, t90 = null, ts = null;
+    for (const [t, , v] of res) { if (t10 === null && v >= lo) t10 = t; if (t90 === null && v >= hi) t90 = t; }
+    for (let i = res.length - 1; i >= 0; i--) if (Math.abs(res[i][2] - v1) > 1e-3 * Math.abs(dv)) { ts = res[i][0] - 0.1 * T; break; }
+    return {data: res, sr: (t10 !== null && t90 !== null) ? 0.8 * dv / (t90 - t10) / 1e6 : null, ts};
+  }
+};
+if (typeof module !== 'undefined') module.exports = OTA;
+
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- generic SVG line plot ---------- */
+function plot(svg, o) {
+  const W = svg.clientWidth || 400, H = svg.clientHeight || 240, m = {l: 44, r: o.y2 ? 44 : 10, t: 8, b: 34};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const fx = o.xlog ? v => Math.log10(v) : v => v;
+  const X = v => m.l + (fx(v) - fx(o.x[0])) / (fx(o.x[1]) - fx(o.x[0])) * iw;
+  const Y = (v, r) => m.t + (1 - (v - r[0]) / (r[1] - r[0])) * ih;
+  let s = '';
+  for (const t of o.xt) s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--line)"/><text x="${X(t)}" y="${H - 14}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(o.xf ? o.xf(t) : t)}</text>`;
+  for (const t of o.yt) s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(t, o.y)}" y2="${Y(t, o.y)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(t, o.y) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${t}</text>`;
+  if (o.y2) for (const t of o.y2t) s += `<text x="${m.l + iw + 6}" y="${Y(t, o.y2) + 4}" font-size="12" fill="var(--orange)">${t}°</text>`;
+  if (o.zero !== undefined) s += `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(o.zero, o.y)}" y2="${Y(o.zero, o.y)}" stroke="var(--mute)" stroke-width="1"/>`;
+  for (const se of o.series) {
+    const r = se.y2 ? o.y2 : o.y;
+    const pts = se.pts.filter(p => p[0] >= o.x[0] && p[0] <= o.x[1]).map(p => `${X(p[0]).toFixed(1)},${Y(Math.max(r[0] - (r[1] - r[0]) * .05, Math.min(r[1] + (r[1] - r[0]) * .05, p[1])), r).toFixed(1)}`).join(' ');
+    s += `<polyline points="${pts}" fill="none" stroke="${se.c}" stroke-width="${se.w || 2}" ${se.d ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>`;
+  }
+  if (o.marks) for (const k of o.marks) s += `<circle cx="${X(k[0])}" cy="${Y(k[1], o.y)}" r="4" fill="var(--accent)"/>`;
+  s += `<text x="${m.l + iw / 2}" y="${H}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(o.xl)}</text>`;
+  s += `<text transform="translate(11 ${m.t + ih / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(o.yl)}</text>`;
+  if (o.extra) s += o.extra(X, Y, m, iw, ih);
+  svg.innerHTML = s;
+}
+const fHz = v => v >= 1e9 ? v / 1e9 + 'G' : v >= 1e6 ? v / 1e6 + 'M' : v >= 1e3 ? v / 1e3 + 'k' : String(v);
+
+/* ---------- live simulation ---------- */
+const S = {ib: 10, cl: 2, cc: 1.4, rz: 3.3};
+const sl = [['ib', v => v + ' µA'], ['cl', v => v + ' pF'], ['cc', v => v + ' pF'], ['rz', v => v + ' kΩ']];
+let pend = 0;
+function runSim() {
+  for (const [k, f] of sl) { $('v_' + k).textContent = f((+S[k]).toFixed(k === 'ib' ? 1 : 2).replace(/\.?0+$/, '')); $('s_' + k).value = S[k]; }
+  const p = OTA.params(S), b = OTA.bode(p), st = OTA.step(p, 0.8, 1.1);
+  const nom = S.ib == 10 && S.cl == 2 && S.cc == 1.4 && Math.abs(S.rz - 3.3) < 1e-6;
+  $('o_a0').textContent = b.a0.toFixed(1) + ' dB';
+  $('o_ugf').textContent = b.ugf ? (b.ugf / 1e6).toFixed(1) + ' MHz' : '—';
+  $('o_pm').textContent = b.pm !== null ? b.pm.toFixed(1) + '°' : '—';
+  $('o_pm').className = b.pm !== null && b.pm < 45 ? 'bad' : '';
+  $('o_sr').textContent = st.sr ? st.sr.toFixed(1) + ' V/µs' : '—';
+  $('o_ts').textContent = st.ts !== null && st.ts < 0.85e-6 ? (st.ts * 1e9).toFixed(0) + ' ns' : '> 850 ns';
+  $('o_ts').className = st.ts === null || st.ts >= 0.85e-6 ? 'bad' : '';
+  const ser = [{pts: b.data.map(d => [d[0], d[1]]), c: 'var(--blue)'}, {pts: b.data.map(d => [d[0], d[2]]), c: 'var(--orange)', y2: 1}];
+  if (nom) ser.unshift({pts: D.bode_ngspice.map(d => [d[0], d[1]]), c: 'var(--ink)', d: 1, w: 1.4}, {pts: D.bode_ngspice.map(d => [d[0], d[2]]), c: 'var(--ink)', d: 1, w: 1.4, y2: 1});
+  plot($('bode'), {xlog: 1, x: [1, 1e9], xt: [1, 1e3, 1e6, 1e9], xf: fHz, xl: 'Frequency (Hz)', y: [-40, 100], yt: [-40, 0, 40, 80], yl: 'Gain (dB)', zero: 0,
+    y2: [-270, 0], y2t: [-270, -180, -90, 0], series: ser, marks: b.ugf ? [[b.ugf, 0]] : []});
+  const sser = [{pts: st.data.map(d => [d[0] * 1e9, d[1]]), c: 'var(--mute)', w: 1.2}, {pts: st.data.map(d => [d[0] * 1e9, d[2]]), c: 'var(--blue)'}];
+  if (nom) sser.push({pts: D.tran_ngspice.map(d => [d[0] - 900, d[2]]), c: 'var(--ink)', d: 1, w: 1.4});
+  plot($('step'), {x: [0, 1000], xt: [0, 250, 500, 750, 1000], xl: 'Time (ns)', y: [0.75, 1.15], yt: [0.8, 0.9, 1.0, 1.1], yl: 'Voltage (V)', series: sser});
+}
+function sched() { if (!pend) pend = requestAnimationFrame(() => { pend = 0; runSim(); }); }
+for (const [k] of sl) $('s_' + k).addEventListener('input', e => { S[k] = +e.target.value; sched(); });
+const presets = {p_nom: {ib: 10, cl: 2, cc: 1.4, rz: 3.3}, p_heavy: {ib: 10, cl: 15, cc: 1.4, rz: 3.3}, p_norz: {ib: 10, cl: 2, cc: 1.4, rz: 0}, p_fast: {ib: 10, cl: 2, cc: 0.4, rz: 3.3}};
+for (const id in presets) $(id).addEventListener('click', () => { Object.assign(S, presets[id]); runSim(); });
+
+/* ---------- results ---------- */
+const sm = D.summary;
+const cmpRows = [['DC gain', sm.pre.a0, sm.post.a0, 'dB', 1], ['Unity-gain freq.', sm.pre.ugf, sm.post.ugf, 'MHz', 1], ['Phase margin', sm.pre.pm, sm.post.pm, '°', 1],
+  ['Slew rate (+)', sm.pre.sr[0], sm.post.sr[0], 'V/µs', 1], ['0.1 % settling', sm.pre.ts, sm.post.ts, 'ns', 0], ['Power', sm.pre.p, sm.post.p, 'µW', 0]];
+$('cmp').innerHTML = cmpRows.map(([n, a, b, u, dp]) => { const mx = Math.max(a, b) * 1.08;
+  return `<div class="r"><span>${n}</span><div class="bars"><div class="bar pre" style="width:${a / mx * 100}%"></div><div class="bar post" style="width:${b / mx * 100}%"></div></div><span class="v">${a.toFixed(dp)} → ${b.toFixed(dp)} ${u}</span></div>`; }).join('');
+const spec = [['DC gain', '83.2 dB', '83.2 dB'], ['Unity-gain frequency', '25.5 MHz', '24.8 MHz'], ['Phase margin', '75.8°', '73.2°'], ['Gain margin', '12.9 dB', '13.2 dB'],
+  ['Slew rate, rise / fall (0.8 → 1.1 V)', '11.9 / 11.8 V/µs', '11.8 / 11.5 V/µs'], ['0.1 % settling, rise / fall', '57 / 56 ns', '52 / 54 ns'], ['Power', '234 µW', '234 µW'],
+  ['PSRR+ / PSRR− at 1 kHz', '81.4 / 79.0 dB', '81.4 / 79.0 dB'], ['PSRR+ / PSRR− at 1 MHz', '27.3 / 69.4 dB', '27.2 / 72.7 dB'],
+  ['Input noise at 1 kHz / 1 MHz', '216 / 21.9 nV/√Hz', '216 / 21.9 nV/√Hz'], ['Output noise, unity-gain follower', '290 µVrms', '285 µVrms'], ['Output swing', '0.16 – 1.66 V', '0.16 – 1.66 V'],
+  ['Input common-mode range, TT', '0.75 – 1.175 V', '—'], ['Input common-mode range, all corners (1.8 / 1.62 V)', '0.80 – 1.05 / 0.80 – 0.90 V', '—'],
+  ['Systematic offset', '−7.8 µV', '−7.8 µV'], ['Offset σ (200 Monte Carlo runs)', '1.94 mV', '—'],
+  ['Worst-case UGF / PM (45 PVT corners)', '18.7 MHz / 73.7°', '18.2 MHz / 71.1°'], ['Worst-case UGF / PM (270 PVT × Rz, Cc corner runs)', '16.1 MHz / 64.2°', '15.8 MHz / 62.0°'],
+  ['Layout area', '—', '130.6 × 61.3 µm (0.0080 mm²)']];
+$('spec').innerHTML = spec.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('');
+function drawResults() {
+  plot($('pvt'), {x: [16, 36], xt: [16, 20, 24, 28, 32, 36], xl: 'Unity-gain frequency (MHz)', y: [70, 80], yt: [70, 72, 74, 76, 78, 80], yl: 'Phase margin (°)', series: [],
+    extra: (X, Y) => D.pvt_pre.map(r => `<circle cx="${X(r[4])}" cy="${Y(r[5], [70, 80])}" r="3.5" fill="var(--blue)" opacity=".75"/>`).join('') + D.pvt_post.map(r => `<circle cx="${X(r[4])}" cy="${Y(r[5], [70, 80])}" r="3.5" fill="var(--orange)" opacity=".85"/>`).join('')});
+  const bins = Array(16).fill(0), lo = -6, w = 0.75; for (const v of D.mc) { const i = Math.floor((v - lo) / w); if (i >= 0 && i < 16) bins[i]++; }
+  const mx = Math.max(...bins);
+  plot($('mc'), {x: [-6, 6], xt: [-6, -3, 0, 3, 6], xl: 'Offset (mV)', y: [0, mx * 1.1], yt: [0, Math.round(mx / 2), mx], yl: 'Runs', series: [],
+    extra: (X, Y) => bins.map((c, i) => `<rect x="${X(lo + i * w) + 1}" width="${X(lo + w) - X(lo) - 2}" y="${Y(c, [0, mx * 1.1])}" height="${Y(0, [0, mx * 1.1]) - Y(c, [0, mx * 1.1])}" fill="var(--blue)"/>`).join('')});
+  plot($('nz'), {xlog: 1, x: [1, 1e8], xt: [1, 1e2, 1e4, 1e6, 1e8], xf: fHz, xl: 'Frequency (Hz)', y: [1, 5], yt: [1, 2, 3, 4, 5], yl: 'log₁₀ nV/√Hz',
+    series: [{pts: D.noise.map(d => [d[0], Math.log10(d[1])]), c: 'var(--green)'}]});
+}
+
+/* ---------- devices, pins ---------- */
+const devs = [['M1, M2', '40/1 ×4', 'NMOS input pair'], ['M3, M4', '20/1 ×2', 'PMOS mirror load'], ['M5', '8/1 ×4', 'Tail source, 20 µA'],
+  ['M6', '200/1 ×20', 'PMOS output stage'], ['M7', '40/1 ×20', 'Output sink, 100 µA'], ['M8', '4/1 ×2', 'Bias diode, 10 µA'],
+  ['R1 (Rz)', 'high-res poly 0.35 × 2.35', '3.30 kΩ nulling'], ['C1 (Cc)', 'MIM 26.27 × 26.27', '1.4 pF Miller']];
+$('devs').innerHTML = devs.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+const pins = [['ua[0]', 'vinp', 'Non-inverting input'], ['ua[1]', 'vinn', 'Inverting input'], ['ua[2]', 'vout', 'Output'], ['ua[3]', 'ibias', '10 µA bias current in'],
+  ['VDPWR', 'vdd', '1.8 V supply'], ['VGND', 'vss', 'Ground']];
+$('pins').innerHTML = pins.map(r => `<tr><td class="n">${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+/* ---------- GDS: 3D viewer + tile render ---------- */
+let G = null;
+function tile() {
+  if (!G) return;
+  const order = ['nwell', 'diff', 'tap', 'poly', 'li1', 'met1', 'met2', 'met3', 'capm', 'met4'];
+  const TW = 160, TH = 225, bb = G.bbox, ox = (TW - (bb[2] - bb[0])) / 2, oy = (TH - (bb[3] - bb[1])) / 2;
+  const tx = x => ox + (x - bb[0]), ty = y => TH - (oy + (y - bb[1]));
+  let s = `<rect x="0" y="0" width="${TW}" height="${TH}" fill="#14171b" stroke="#5b6169" stroke-width=".6" stroke-dasharray="3 2"/>`;
+  for (const n of order) { const L = G.layers.find(l => l.name === n); if (!L || !L.polys) continue;
+    const op = n === 'nwell' ? .35 : n === 'capm' ? .5 : .78;
+    s += `<g fill="${L.color}" opacity="${op}">` + L.polys.map(p => { let d = ''; for (let i = 0; i < p.length; i += 2) d += (i ? 'L' : 'M') + tx(p[i]).toFixed(2) + ' ' + ty(p[i + 1]).toFixed(2); return `<path d="${d}Z"/>`; }).join('') + '</g>'; }
+  for (const [t, x, y] of G.pins) s += `<circle cx="${tx(x)}" cy="${ty(y)}" r="1.4" fill="#fff"/><text x="${tx(x) + 2.5}" y="${ty(y) - 2.5}" font-size="5" fill="#fff">${esc(t)}</text>`;
+  s += `<text x="${TW / 2}" y="9" text-anchor="middle" font-size="6" fill="#a3a9b1">1 × 2 analog tile · 160 × 225 µm</text>`;
+  s += `<text x="${ox}" y="${TH - oy - (bb[3] - bb[1]) - 4}" font-size="5.5" fill="#c9ced4">OTA · 130.6 × 61.3 µm</text>`;
+  const svg = $('tilesvg'); svg.setAttribute('viewBox', `-2 -2 ${TW + 4} ${TH + 4}`); svg.innerHTML = s;
+}
+const GROUPS = [['Wells & diffusion', ['nwell', 'diff', 'tap']], ['Poly', ['poly']], ['Contacts & li', ['licon', 'li1', 'mcon']], ['Metal 1', ['met1', 'via1']],
+  ['Metal 2', ['met2', 'via2']], ['Metal 3 & MIM', ['met3', 'capm', 'via3']], ['Metal 4', ['met4']]];
+let three = null;
+function initViewer() {
+  const box = $('viewer');
+  if (!window.THREE || !THREE.OrbitControls) { $('vmsg').textContent = '3D view needs WebGL and could not start here.'; return; }
+  const R = new THREE.WebGLRenderer({antialias: true, alpha: true}); R.setPixelRatio(Math.min(devicePixelRatio, 2));
+  box.appendChild(R.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.5, 2000); cam.up.set(0, 0, 1);
+  scene.add(new THREE.HemisphereLight(0xdde6ff, 0x1a1c20, 0.9));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(-60, -90, 140); scene.add(dl);
+  const bb = G.bbox, cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2;
+  const root = new THREE.Group(); root.position.set(-cx, -cy, 0); scene.add(root);
+  const sub = new THREE.Mesh(new THREE.BoxGeometry(bb[2] - bb[0] + 8, bb[3] - bb[1] + 8, 0.6), new THREE.MeshStandardMaterial({color: 0x2a2d33, roughness: .9}));
+  sub.position.set(cx, cy, -0.75); root.add(sub);
+  const groups = {}, dummy = new THREE.Object3D();
+  G.layers.forEach((L, idx) => {
+    const g = new THREE.Group(); g.userData = {idx, z0: L.z0}; const h = L.z1 - L.z0;
+    const mat = new THREE.MeshStandardMaterial({color: L.color, roughness: .55, metalness: L.name.startsWith('met') ? .35 : .05,
+      transparent: L.name === 'nwell' || L.name === 'capm', opacity: L.name === 'nwell' ? .35 : L.name === 'capm' ? .6 : 1});
+    if (L.polys) for (const p of L.polys) {
+      const sh = new THREE.Shape(); for (let i = 0; i < p.length; i += 2) i ? sh.lineTo(p[i], p[i + 1]) : sh.moveTo(p[i], p[i + 1]);
+      g.add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh, {depth: h, bevelEnabled: false}), mat));
+    } else {
+      const n = L.boxes.length / 4, im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, n);
+      for (let i = 0; i < n; i++) { const b = L.boxes.slice(i * 4, i * 4 + 4);
+        dummy.position.set((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, h / 2); dummy.scale.set(b[2] - b[0], b[3] - b[1], h); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }
+      g.add(im);
+    }
+    root.add(g); groups[L.name] = g;
+  });
+  const ctl = new THREE.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.dampingFactor = .12;
+  const home = () => { cam.position.set(-35, -125, 95); ctl.target.set(0, -4, 4); ctl.update(); };
+  home();
+  function layout() { const ex = +$('explode').value, zs = +$('zs').value;
+    for (const n in groups) { const g = groups[n]; g.scale.z = zs; g.position.z = g.userData.z0 * zs + g.userData.idx * ex * .35; } need(); }
+  let raf = 0; function need() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame() { raf = 0; const moving = ctl.update(); R.render(scene, cam); if (moving) need(); }
+  ctl.addEventListener('change', need);
+  function size() { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); need(); }
+  const ro = new ResizeObserver(size); ro.observe(box);
+  $('layers').innerHTML = GROUPS.map((g, i) => `<label><input type="checkbox" id="lg${i}" checked><i style="background:${G.layers.find(l => l.name === g[1][0]).color}"></i>${g[0]}</label>`).join('');
+  GROUPS.forEach((g, i) => $('lg' + i).addEventListener('change', e => { for (const n of g[1]) if (groups[n]) groups[n].visible = e.target.checked; need(); }));
+  $('explode').addEventListener('input', layout); $('zs').addEventListener('input', layout);
+  $('reset').addEventListener('click', () => { $('explode').value = 3; $('zs').value = 3; home(); layout(); });
+  layout(); size(); $('vmsg').remove();
+  three = true;
+}
+async function loadGds() {
+  try {
+    const r = await fetch('gds3d.json'); const total = +r.headers.get('Content-Length') || 0; const rd = r.body.getReader(); const parts = []; let got = 0;
+    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; $('vmsg') && ($('vmsg').textContent = `Loading layout… ${(got / 1024).toFixed(0)} KB${total ? ' of ' + (total / 1024).toFixed(0) + ' KB' : ''}`); }
+    const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    G = JSON.parse(new TextDecoder().decode(all));
+    tile();
+    if (window.THREE) initViewer(); else if ($('vmsg')) $('vmsg').textContent = 'The 3D view could not start in this browser; the top view is shown in the tapeout section below.';
+  } catch (e) { if ($('vmsg')) $('vmsg').textContent = 'Layout data could not be loaded.'; }
+}
+
+runSim(); drawResults();
+const rr = new ResizeObserver(() => { runSim(); drawResults(); }); rr.observe($('bode')); rr.observe($('pvt'));
+loadGds();
+}
+
+</script>
+</body>
+</html>

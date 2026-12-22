@@ -1,0 +1,19 @@
+* Two-stage Miller OTA, SKY130 1.8 V  (simulation view)
+* Pins: vinp vinn vout vdd vss ibias  (10 uA sunk INTO ibias from VDD)
+* W = total width, nf = number of fingers (same convention as Xschem/Magic).
+* Rz and Cc are the PDK devices used in the schematic and layout, so their
+* voltage and temperature dependence and their corner spread come from the PDK models:
+*   Rz = sky130_fd_pr__res_high_po_0p35 L=2.35  (3.30 kOhm at 27 C)
+*   Cc = sky130_fd_pr__cap_mim_m3_1 W=L=26.27   (1.40 pF)
+.subckt ota vinp vinn vout vdd vss ibias
+XM8 ibias ibias vss vss sky130_fd_pr__nfet_01v8 W=4  L=1 nf=2  mult=1 m=1
+XM5 tail  ibias vss vss sky130_fd_pr__nfet_01v8 W=8  L=1 nf=4  mult=1 m=1
+XM1 n1 vinn tail vss    sky130_fd_pr__nfet_01v8 W=40 L=1 nf=4  mult=1 m=1
+XM2 n2 vinp tail vss    sky130_fd_pr__nfet_01v8 W=40 L=1 nf=4  mult=1 m=1
+XM3 n1 n1 vdd vdd       sky130_fd_pr__pfet_01v8 W=20 L=1 nf=2  mult=1 m=1
+XM4 n2 n1 vdd vdd       sky130_fd_pr__pfet_01v8 W=20 L=1 nf=2  mult=1 m=1
+XM6 vout n2 vdd vdd     sky130_fd_pr__pfet_01v8 W=200 L=1 nf=20 mult=1 m=1
+XM7 vout ibias vss vss  sky130_fd_pr__nfet_01v8 W=40 L=1 nf=20 mult=1 m=1
+XR1 nz n2 vss sky130_fd_pr__res_high_po_0p35 L=2.35 mult=1 m=1
+XC1 nz vout sky130_fd_pr__cap_mim_m3_1 W=26.27 L=26.27 MF=1 m=1
+.ends ota

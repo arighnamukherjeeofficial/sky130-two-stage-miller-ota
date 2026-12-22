@@ -1,0 +1,73 @@
+ngspice jobs in parallel: 4
+== Nominal == {'A0_dB': 83.1592, 'UGF_MHz': 25.5134, 'PM_deg': 75.7927, 'GM_dB': 12.8892, 'P_uW': 234.4642}
+tran (0.8 -> 1.1 V step) {'step_V': [0.8, 1.1], 'SR_rise_V_us': 11.916583912611676, 'SR_fall_V_us': 11.753183153770834, 'settle_rise_ns': 57.24999999999996, 'settle_fall_ns': 56.2500000000001}
+PSRR vs frequency {'10': {'PSRRp_dB': 82.7, 'PSRRm_dB': 79.0}, '1000': {'PSRRp_dB': 81.4, 'PSRRm_dB': 79.0}, '100000': {'PSRRp_dB': 47.3, 'PSRRm_dB': 78.6}, '1e+06': {'PSRRp_dB': 27.3, 'PSRRm_dB': 69.4}, '1e+07': {'PSRRp_dB': 7.5, 'PSRRm_dB': 45.4}}
+systematic offset {'follower_error_uV': -54.7513, 'input_referred_uV': -7.802844418801081}
+== PVT corners (typical passives) ==
+tt  -40 1.62: A0=79.4 dB UGF=32.3 MHz PM=76.9 P=210 uW
+tt  -40 1.8: A0=84.0 dB UGF=32.7 MHz PM=77.1 P=234 uW
+tt  -40 1.98: A0=85.5 dB UGF=32.7 MHz PM=77.2 P=257 uW
+tt   27 1.62: A0=79.8 dB UGF=25.3 MHz PM=75.6 P=211 uW
+tt   27 1.8: A0=83.2 dB UGF=25.5 MHz PM=75.8 P=234 uW
+tt   27 1.98: A0=84.5 dB UGF=25.6 MHz PM=75.9 P=258 uW
+tt  125 1.62: A0=79.1 dB UGF=19.3 MHz PM=74.6 P=212 uW
+tt  125 1.8: A0=81.6 dB UGF=19.4 MHz PM=74.7 P=235 uW
+tt  125 1.98: A0=82.8 dB UGF=19.4 MHz PM=74.8 P=259 uW
+ss  -40 1.62: A0=78.3 dB UGF=30.5 MHz PM=76.0 P=209 uW
+ss  -40 1.8: A0=83.7 dB UGF=30.9 MHz PM=76.3 P=233 uW
+ss  -40 1.98: A0=85.3 dB UGF=31.0 MHz PM=76.4 P=256 uW
+ss   27 1.62: A0=79.2 dB UGF=24.3 MHz PM=74.8 P=210 uW
+ss   27 1.8: A0=83.0 dB UGF=24.5 MHz PM=75.0 P=234 uW
+ss   27 1.98: A0=84.4 dB UGF=24.5 MHz PM=75.1 P=257 uW
+ss  125 1.62: A0=78.8 dB UGF=18.7 MHz PM=74.4 P=211 uW
+ss  125 1.8: A0=81.5 dB UGF=18.7 MHz PM=74.5 P=235 uW
+ss  125 1.98: A0=82.9 dB UGF=18.8 MHz PM=74.5 P=258 uW
+ff  -40 1.62: A0=80.1 dB UGF=34.0 MHz PM=77.2 P=211 uW
+ff  -40 1.8: A0=84.1 dB UGF=34.3 MHz PM=77.4 P=234 uW
+ff  -40 1.98: A0=85.6 dB UGF=34.4 MHz PM=77.5 P=258 uW
+ff   27 1.62: A0=80.2 dB UGF=26.4 MHz PM=76.2 P=212 uW
+ff   27 1.8: A0=83.3 dB UGF=26.5 MHz PM=76.3 P=235 uW
+ff   27 1.98: A0=84.6 dB UGF=26.5 MHz PM=76.4 P=259 uW
+ff  125 1.62: A0=79.3 dB UGF=19.9 MHz PM=74.8 P=213 uW
+ff  125 1.8: A0=81.6 dB UGF=19.9 MHz PM=74.9 P=236 uW
+ff  125 1.98: A0=82.7 dB UGF=20.0 MHz PM=74.9 P=260 uW
+sf  -40 1.62: A0=72.8 dB UGF=32.0 MHz PM=74.3 P=211 uW
+sf  -40 1.8: A0=82.9 dB UGF=33.3 MHz PM=75.0 P=235 uW
+sf  -40 1.98: A0=84.9 dB UGF=33.5 MHz PM=75.1 P=258 uW
+sf   27 1.62: A0=76.0 dB UGF=25.7 MHz PM=73.7 P=212 uW
+sf   27 1.8: A0=82.3 dB UGF=26.1 MHz PM=74.0 P=236 uW
+sf   27 1.98: A0=84.0 dB UGF=26.2 MHz PM=74.1 P=259 uW
+sf  125 1.62: A0=77.2 dB UGF=19.7 MHz PM=73.7 P=213 uW
+sf  125 1.8: A0=81.0 dB UGF=19.9 MHz PM=73.8 P=237 uW
+sf  125 1.98: A0=82.6 dB UGF=19.9 MHz PM=73.9 P=260 uW
+fs  -40 1.62: A0=82.0 dB UGF=31.3 MHz PM=78.4 P=209 uW
+fs  -40 1.8: A0=84.8 dB UGF=31.5 MHz PM=78.6 P=232 uW
+fs  -40 1.98: A0=86.0 dB UGF=31.5 MHz PM=78.7 P=256 uW
+fs   27 1.62: A0=81.6 dB UGF=24.6 MHz PM=76.9 P=210 uW
+fs   27 1.8: A0=83.8 dB UGF=24.7 MHz PM=77.0 P=233 uW
+fs   27 1.98: A0=85.0 dB UGF=24.7 MHz PM=77.1 P=257 uW
+fs  125 1.62: A0=80.1 dB UGF=18.7 MHz PM=75.3 P=211 uW
+fs  125 1.8: A0=81.9 dB UGF=18.7 MHz PM=75.4 P=234 uW
+fs  125 1.98: A0=83.0 dB UGF=18.7 MHz PM=75.4 P=258 uW
+noise {'en_1k_nV': 216.42356, 'en_1M_nV': 21.9467076, 'vn_rms_in_1_100M_uV': 496.9211, 'follower_out_rms_1_1G_uV': 290.1457}
+swing {'gpk': 14237.6, 'vlo': 0.155181, 'vhi': 1.65793}
+ICMR (TT, 27 C, 1.8 V): valid [0.75, 1.175]  [saturation [0.75, 1.325]  UGF [0.75, 1.3]  gain [0.375, 1.175] ]
+ICMR valid at every corner, VDD = 1.8 V: [0.8, 1.05]
+ICMR valid at every corner, VDD = 1.62 V: [0.8, 0.9]
+poles (MHz): [[-0.002, 0.0], [-67.554, 0.0], [-51.826, 48.944], [-113.001, 0.0], [-321.708, 0.0]]  zeros (MHz): [[-43.478, 0.0], [-70.502, 0.0], [-263.696, 42.967], [339.678, 0.0], [657.961, 0.0]]
+mirror node: {'C_n1_fF': 181.1, 'g_n1_uS': 127.0, 'p3_MHz': 111.6, 'PM_mirror_cancelled_deg': 81.55343, 'UGF_mirror_cancelled_MHz': 26.1856}
+saturation margins, SF -40 C 1.62 V: {'xm1': {'vds_mV': 123.7, 'vdsat_mV': 49.4, 'gds_uS': 5.526}, 'xm2': {'vds_mV': 116.6, 'vdsat_mV': 49.5, 'gds_uS': 6.288}, 'xm3': {'vds_mV': 1246.7, 'vdsat_mV': 103.1, 'gds_uS': 0.246}, 'xm4': {'vds_mV': 1253.9, 'vdsat_mV': 103.1, 'gds_uS': 0.245}, 'xm5': {'vds_mV': 249.6, 'vdsat_mV': 103.0, 'gds_uS': 5.785}, 'xm6': {'vds_mV': 720.2, 'vdsat_mV': 107.8, 'gds_uS': 3.966}, 'xm7': {'vds_mV': 899.8, 'vdsat_mV': 103.0, 'gds_uS': 9.348}}
+gain at SF -40 C 1.62 V with VCM = 0.8 V: 79.7256 dB
+Rz / Cc vs temperature: {'-40': {'rz_k': 3.2758, 'cc_p': 1.3975}, '27': {'rz_k': 3.3047, 'cc_p': 1.3975}, '125': {'rz_k': 3.3985, 'cc_p': 1.3975}}
+  Rz  low = 2.699 kOhm   Cc  low = 1.232 pF
+  Rz  low = 2.699 kOhm   Cc  typ = 1.397 pF
+  Rz  low = 2.699 kOhm   Cc high = 1.581 pF
+  Rz  typ = 3.305 kOhm   Cc  low = 1.228 pF
+  Rz  typ = 3.305 kOhm   Cc  typ = 1.397 pF
+  Rz  typ = 3.305 kOhm   Cc high = 1.573 pF
+  Rz high = 3.911 kOhm   Cc  low = 1.222 pF
+  Rz high = 3.911 kOhm   Cc  typ = 1.397 pF
+  Rz high = 3.911 kOhm   Cc high = 1.568 pF
+R/C spread corners (270 runs): worst PM 64.2 deg at {'rz': 'high', 'cc': 'low', 'rz_k': 3.9107, 'cc_p': 1.2218, 'corner': 'sf', 'temp': -40, 'vdd': 1.98}; worst UGF 16.10 MHz at {'rz': 'low', 'cc': 'high', 'rz_k': 2.6987, 'cc_p': 1.5812, 'corner': 'fs', 'temp': 125, 'vdd': 1.62}
+MC offset mean 0.059 mV sigma 1.941 mV (n=200, standard error of mean 0.137 mV)
+done -> /foss/designs/sky130-two-stage-miller-ota/sim/results/summary.json

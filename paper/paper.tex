@@ -1,0 +1,285 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\sisetup{detect-all}
+\DeclareSIUnit\ohm{\ensuremath{\Omega}}
+
+\begin{document}
+
+\title{Design, Layout and Post-Layout Verification of a Two-Stage Miller-Compensated OTA in the Open-Source SkyWater 130\,nm Process}
+
+\author{\IEEEauthorblockN{Arighna Mukherjee}
+\IEEEauthorblockA{arighnamukherjeeofficial@gmail.com}}
+
+\maketitle
+
+\begin{abstract}
+This paper presents the complete design flow of a two-stage Miller-compensated operational transconductance amplifier (OTA) in the open-source SkyWater SKY130 process, carried out entirely with open-source electronic design automation tools. The amplifier operates from a \SI{1.8}{V} supply, draws \SI{130}{\micro A} (\SI{234}{\micro W}) and drives a \SI{2}{pF} load. Schematic-level simulation with the PDK transistor, resistor and capacitor models gives \SI{83.2}{dB} DC gain, \SI{25.5}{MHz} unity-gain frequency and \SI{75.8}{\degree} phase margin. A pole--zero analysis shows that the phase margin relies on a left-half-plane zero placed below a complex second-pole pair, and that the current mirror costs only about \SI{6}{\degree}. The \SI{130.6}{} $\times$ \SI{61.3}{\micro m} layout, built from parameterized device cells with scripted placement and routing, passes design-rule checks in both Magic and KLayout and matches the schematic in LVS. The capacitance-only extraction contains a \SI{60}{fF} plate-overlap capacitance that the MIM capacitor model already includes; with it removed, post-layout simulation gives \SI{24.8}{MHz} and \SI{73.2}{\degree}. Over 270 combinations of process, temperature, supply and the PDK corners of the compensation resistor and capacitor, the post-layout phase margin stays above \SI{62.0}{\degree} and the unity-gain frequency above \SI{15.8}{MHz}, meeting the \SI{60}{\degree} and \SI{15}{MHz} targets with thin margins. A 200-run Monte Carlo analysis gives an input-referred offset of $\sigma = \SI{1.94}{mV}$. The input common-mode range, \SIrange{0.75}{1.175}{V} at typical conditions, narrows to \SIrange{0.80}{0.90}{V} at the lowest supply across all corners and is the main limitation. All design files are openly available at \url{https://github.com/arighnamukherjeeofficial/sky130-two-stage-miller-ota}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+operational transconductance amplifier, Miller compensation, SKY130, open-source EDA, analog layout, post-layout simulation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Operational transconductance amplifiers are the core building blocks of analog and mixed-signal systems such as switched-capacitor filters, data converters, voltage regulators and sensor interfaces. The two-stage Miller-compensated topology remains one of the most widely used architectures because it provides high gain and a large output swing at low supply voltage with a simple and well-understood frequency compensation scheme~\cite{allen,razavi,gray}.
+
+The release of the open-source SkyWater SKY130 process design kit (PDK)~\cite{skywater,openpdks}, together with mature open-source tools for schematic capture, simulation, layout and verification~\cite{xschem,ngspice,magic,netgen,klayout}, has made it possible to carry out a full analog design flow without commercial licences. Pre-packaged environments such as IIC-OSIC-TOOLS~\cite{iicosic} bundle these tools with the PDK, and multi-project shuttles such as Tiny Tapeout~\cite{tinytapeout} provide a low-cost path to silicon.
+
+This work documents the complete flow for a two-stage OTA in SKY130: specification, hand analysis, transistor sizing, schematic simulation over process, voltage and temperature (PVT) corners, passive-component spread and device mismatch, physical layout, design-rule checking (DRC), layout-versus-schematic (LVS) verification, parasitic extraction (PEX) and post-layout simulation. The contributions are (i) a fully characterised and verified OTA design in an open process, including a pole--zero analysis of where its phase margin comes from, (ii) a compensation network checked against the PDK spread of its resistor and capacitor before and after layout, (iii) a quantitative comparison between schematic and post-layout performance that identifies and removes a double-counted extraction capacitance, and (iv) a reproducible, script-driven flow whose source files and verification reports are publicly available.
+
+\section{Circuit Design}
+\subsection{Architecture}
+Fig.~\ref{fig:sch} shows the schematic. The first stage is an NMOS differential pair M1--M2 with a PMOS current-mirror load M3--M4, biased by the tail current source M5. The second stage is a PMOS common-source amplifier M6 with an NMOS current-sink load M7. A \SI{10}{\micro A} reference current enters the diode-connected transistor M8, which sets the tail current (\SI{20}{\micro A}, ratio 2) and the second-stage current (\SI{100}{\micro A}, ratio 10). The Miller capacitor $C_c$ is connected between the first-stage output $n_2$ and the amplifier output through a series nulling resistor $R_z$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig/schematic.pdf}
+\caption{Schematic of the two-stage Miller-compensated OTA. Device annotations give width/length in \si{\micro m} and the number of fingers.}
+\label{fig:sch}
+\end{figure*}
+
+\subsection{Specifications and Sizing}
+The design targets are a DC gain above \SI{70}{dB}, a unity-gain frequency above \SI{15}{MHz} and a phase margin above \SI{60}{\degree} with $C_L = \SI{2}{pF}$, at a power below \SI{300}{\micro W}. All transistors use $L = \SI{1}{\micro m}$ to increase output resistance and improve matching~\cite{pelgrom}. Device sizes, listed in Table~\ref{tab:dev}, were first estimated by hand analysis from the gain, bandwidth and slew-rate targets and then refined iteratively in simulation. The resulting operating regions were checked against the $g_m/I_D$ design view~\cite{jespers}: the input pair operates in weak-to-moderate inversion ($g_m/I_D \approx 22\,\mathrm{V^{-1}}$) for high transconductance efficiency, while the mirror and output devices operate in moderate inversion with larger overdrive for better matching and current-handling capability. $R_z$ and $C_c$ are simulated as the same PDK devices that are used in the schematic and layout, so their voltage and temperature dependence and their corner spread come from the PDK models. The resistor measures \SI{3.30}{k\ohm} at \SI{27}{\celsius} (3.28 and \SI{3.40}{k\ohm} at $-40$ and \SI{125}{\celsius}).
+
+To cancel systematic offset, the current densities of M4 and M6 must match, which requires~\cite{allen}
+\begin{equation}
+\frac{(W/L)_6}{(W/L)_4} = 2\,\frac{(W/L)_7}{(W/L)_5}.
+\end{equation}
+With the sizes of Table~\ref{tab:dev} both sides equal 10. The simulated systematic input offset is \SI{-7.8}{\micro V}.
+
+\begin{table}[t]
+\centering
+\caption{Device Sizes}
+\label{tab:dev}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Device & Type & $W/L$ (\si{\micro m}) & Fingers / value \\
+\midrule
+M1, M2 & nfet\_01v8 & 40/1 & 4 \\
+M3, M4 & pfet\_01v8 & 20/1 & 2 \\
+M5 & nfet\_01v8 & 8/1 & 4 \\
+M6 & pfet\_01v8 & 200/1 & 20 \\
+M7 & nfet\_01v8 & 40/1 & 20 \\
+M8 & nfet\_01v8 & 4/1 & 2 \\
+$R_z$ & res\_high\_po\_0p35 & 0.35/2.35 & \SI{3.30}{k\ohm} \\
+$C_c$ & cap\_mim\_m3\_1 & 26.27/26.27 & \SI{1.40}{pF} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+Table~\ref{tab:op} lists the small-signal parameters at the operating point. The DC gain is the product of the two stage gains,
+\begin{equation}
+A_0 = \frac{g_{m1}}{g_{ds2}+g_{ds4}}\cdot\frac{g_{m6}}{g_{ds6}+g_{ds7}} = 126 \times 114 \;\Rightarrow\; \SI{83.2}{dB}.
+\end{equation}
+The gain-bandwidth estimate $g_{m1}/2\pi C_c = \SI{23.5}{MHz}$ is below the simulated \SI{25.5}{MHz} because the compensation zero lies close to the crossover and lifts the gain there. The non-dominant pole of a Miller-compensated amplifier is often approximated as $g_{m6}/2\pi C_L'$, about \SI{100}{MHz} here. That approximation assumes the capacitance $C_1$ at the first-stage output is small compared with $C_c$ and $C_L'$. In this design $C_1 \approx \SI{0.98}{pF}$, dominated by the gate of the wide output device M6, and $C_L' \approx \SI{2.1}{pF}$. The full expression~\cite{gray}
+\begin{equation}
+p_2 = \frac{g_{m6}\,C_c}{2\pi\left[C_1 C_L' + C_c\,(C_1 + C_L')\right]} \approx \SI{47}{MHz}
+\end{equation}
+places $p_2$ at only about twice the GBW. The nulling resistor is therefore chosen not only to move the right-half-plane zero of plain Miller compensation into the left half plane ($R_z > 1/g_{m6} = \SI{751}{\ohm}$) but to place the zero
+\begin{equation}
+f_z = \frac{1}{2\pi C_c\,(R_z - 1/g_{m6})} \approx \SI{44}{MHz}
+\end{equation}
+near $p_2$, where it offsets the phase lag of the second pole.
+
+\begin{table}[t]
+\centering
+\caption{Operating Point (TT, \SI{27}{\celsius}, \SI{1.8}{V})}
+\label{tab:op}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Device & $I_D$ (\si{\micro A}) & $g_m$ (\si{\micro S}) & $g_{ds}$ (\si{\micro S}) & $V_{GS}-V_{th}$ (mV) \\
+\midrule
+M1, M2 & 9.33 & 207 & 1.38 & $-7$ \\
+M3, M4 & 9.33 & 125 & 0.26 & 74 \\
+M5 & 18.7 & 236 & 5.87 & 117 \\
+M6 & 101.6 & 1332 & 3.31 & 81 \\
+M7 & 101.6 & 1287 & 8.36 & 117 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The zero and $p_2$ do not form a clean cancelling pair. The pole--zero analysis in ngspice (Table~\ref{tab:pz}) finds the compensation zero at \SI{43.5}{MHz}, slightly below a \emph{complex} second-pole pair at $51.8 \pm j48.9$\,MHz ($|p| = \SI{71}{MHz}$), a nearly cancelling pole--zero doublet at 67.6/\SI{70.5}{MHz}, and the current-mirror pole $p_3$ at \SI{113}{MHz}. A common estimate, $\mathrm{PM} \approx \SI{90}{\degree} - \arctan(\mathrm{GBW}/p_3)$, charges about \SI{13}{\degree} to the mirror pole and happens to land near the simulated phase margin, but it overstates the mirror's cost because a current mirror also introduces a left-half-plane zero at about $2p_3$. Measured directly, the capacitance at the mirror node is $C_{n1} = \SI{181}{fF}$ with a conductance of \SI{127}{\micro S} ($p_3 = \SI{112}{MHz}$). Cancelling $C_{n1}$ with a negative capacitor in simulation raises the phase margin from 75.8 to \SI{81.6}{\degree}, so the mirror costs about \SI{6}{\degree}. The remaining \SI{8}{\degree} comes from the imperfect compensation of the complex pole pair by the zero and from the higher-frequency poles and right-half-plane zeros. The slew rate is bounded by the tail current charging $C_c$, $I_{tail}/C_c = \SI{13.4}{V/\micro s}$.
+
+\begin{table}[t]
+\centering
+\caption{Poles and Zeros (Schematic, TT, \SI{27}{\celsius}, \SI{1.8}{V})}
+\label{tab:pz}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Poles (MHz) & Zeros (MHz) \\
+\midrule
+0.0016 (dominant) & 43.5 (compensation, LHP) \\
+$51.8 \pm j48.9$ & 70.5 \\
+67.6 & $264 \pm j43$ \\
+113 (current mirror) & 340, 658 (RHP) \\
+322 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Simulation Results}
+All simulations use ngspice~\cite{ngspice} with the SKY130 models. The open-loop response is obtained with a large DC feedback inductor that sets the operating point while leaving the loop open for AC signals.
+
+\subsection{Nominal Performance}
+Fig.~\ref{fig:bode} shows the open-loop response: \SI{83.2}{dB} DC gain, \SI{25.5}{MHz} unity-gain frequency, \SI{75.8}{\degree} phase margin and \SI{12.9}{dB} gain margin. Fig.~\ref{fig:tran} shows the response of the unity-gain follower to a step from 0.8 to \SI{1.1}{V} and back, which keeps the input inside the valid common-mode range (Section~\ref{sec:icmr}) at both edges. The rising and falling slew rates are 11.9 and \SI{11.8}{V/\micro s}, and the output settles to \SI{0.1}{\percent} in 57 and \SI{56}{ns}, with no overshoot. The measured slew rate is below $I_{tail}/C_c$ because a \SI{0.3}{V} step is only partly slew-limited: towards the end of each edge the amplifier settles linearly.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/bode.pdf}
+\caption{Open-loop gain and phase at the TT, SS and FF corners (\SI{27}{\celsius}, \SI{1.8}{V}, $C_L = \SI{2}{pF}$).}
+\label{fig:bode}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/tran.pdf}
+\caption{Unity-gain follower response to a \SIrange{0.8}{1.1}{V} input step and back.}
+\label{fig:tran}
+\end{figure}
+
+The power-supply rejection is shown in Fig.~\ref{fig:psrr}. At \SI{1}{kHz}, PSRR+ is \SI{81.4}{dB} and PSRR$-$ is \SI{79.0}{dB}. PSRR+ falls at about \SI{20}{dB/decade} above \SI{10}{kHz} (\SI{27.3}{dB} at \SI{1}{MHz}), the usual behaviour of a Miller-compensated OTA with a PMOS second stage, while PSRR$-$ remains above \SI{69}{dB} up to \SI{1}{MHz}. The output swings from 0.16 to \SI{1.66}{V}. The input-referred noise density (Fig.~\ref{fig:noise}) is 216\,nV/$\sqrt{\mathrm{Hz}}$ at \SI{1}{kHz}, dominated by flicker noise, and 22\,nV/$\sqrt{\mathrm{Hz}}$ at \SI{1}{MHz}. Integrated over the bandwidth the amplifier itself sets, the output noise of the unity-gain follower is \SI{290}{\micro V_{rms}} (\SI{1}{Hz}--\SI{1}{GHz}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/psrr.pdf}
+\caption{Positive and negative power-supply rejection versus frequency.}
+\label{fig:psrr}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/noise.pdf}
+\caption{Input-referred noise spectral density.}
+\label{fig:noise}
+\end{figure}
+
+\subsection{Input Common-Mode Range}
+\label{sec:icmr}
+The input common-mode voltage was swept with the amplifier in unity-gain configuration. A point is counted as valid only if every transistor remains in saturation ($|V_{DS}| - |V_{DS,sat}| > 0$), the DC gain is within \SI{6}{dB} of its value at \SI{0.9}{V} and the unity-gain frequency is within \SI{10}{\percent} of its value at \SI{0.9}{V}. At TT, \SI{27}{\celsius} and \SI{1.8}{V} (Fig.~\ref{fig:icmr}), the saturation condition holds from 0.75 to \SI{1.325}{V}, the bandwidth condition from 0.75 to \SI{1.30}{V} and the gain condition from 0.375 to \SI{1.175}{V}, so the valid range is \SIrange{0.75}{1.175}{V}. The lower limit is set by the tail transistor M5 leaving saturation, after which the tail current and the bandwidth collapse; the upper limit is set by the input pair approaching the triode region.
+
+Repeating the sweep at all five process corners and three temperatures (no corner was without a valid range) gives a range that is valid at every corner of \SIrange{0.80}{1.05}{V} at \SI{1.8}{V}, and only \SIrange{0.80}{0.90}{V} at \SI{1.62}{V}. The NMOS input pair needs $V_{CM} \geq V_{GS1} + V_{DS,sat5}$, which leaves little headroom at the lowest supply. This is the main limitation of the present design.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/icmr.pdf}
+\caption{Unity-gain frequency, tail current and DC gain versus input common-mode voltage (TT, \SI{27}{\celsius}, \SI{1.8}{V}). The shaded region is the valid range.}
+\label{fig:icmr}
+\end{figure}
+
+\subsection{PVT Corners and Mismatch}
+The design was simulated over 45 corners: five process corners (TT, SS, FF, SF, FS), three temperatures (\SI{-40}{\celsius}, \SI{27}{\celsius}, \SI{125}{\celsius}) and three supply voltages (1.62, 1.8 and \SI{1.98}{V}), with typical passive components. Across all corners the DC gain ranges from 72.8 to \SI{86.0}{dB}, the unity-gain frequency from 18.7 to \SI{34.4}{MHz} and the phase margin from 73.7 to \SI{78.7}{\degree}, with power between 209 and \SI{260}{\micro W} (Fig.~\ref{fig:pvt}).
+
+The lowest gain occurs at SF, \SI{-40}{\celsius}, \SI{1.62}{V}, and is caused by the input pair rather than the tail source. With the input at \SI{0.9}{V} and the reduced supply, M2 is left with $V_{DS} = \SI{117}{mV}$ against $V_{DS,sat} = \SI{49}{mV}$, and its output conductance rises from 1.38 to \SI{6.29}{\micro S}, about $4.5\times$, which lowers the first-stage gain. The tail transistor M5 still has \SI{250}{mV} against \SI{103}{mV} required. Lowering the input common-mode voltage to \SI{0.8}{V} restores the input pair's headroom and recovers the gain from 72.8 to \SI{79.7}{dB}.
+
+Device mismatch was evaluated with 200 Monte Carlo runs using the PDK's statistical mismatch models, measuring the output offset of the unity-gain follower. The resulting input offset (Fig.~\ref{fig:mc}) has a standard deviation of \SI{1.94}{mV}. The sample mean of \SI{0.06}{mV} is within its standard error of \SI{0.14}{mV}, i.e.\ statistically consistent with zero, as expected from the sizing rule of (1).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/pvt.pdf}
+\caption{Phase margin versus unity-gain frequency over 45 PVT corners: schematic, post-layout netlist as extracted, and post-layout netlist with the double-counted MIM plate-overlap capacitance removed (Section~\ref{sec:post}).}
+\label{fig:pvt}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/mc.pdf}
+\caption{Input offset distribution from 200 Monte Carlo mismatch runs.}
+\label{fig:mc}
+\end{figure}
+
+\subsection{Corners of the Compensation Components}
+\label{sec:rc}
+The PVT corners above use typical values for $R_z$ and $C_c$, whose own process spread is independent of the transistor corners. Using the parameters of the SKY130 resistor and capacitor corner models, $R_z$ takes the values 2.70 / 3.30 / \SI{3.91}{k\ohm} ($\pm\SI{18}{\percent}$) and $C_c$ the values 1.23 / 1.40 / \SI{1.58}{pF} ($-12$/$+\SI{13}{\percent}$) at \SI{27}{\celsius}. All nine $R_z$--$C_c$ combinations were simulated at each process corner and temperature at both supply extremes, 270 runs in total, on the schematic and on the corrected post-layout netlist (Fig.~\ref{fig:rc}). A low $C_c$ costs phase margin whichever way $R_z$ moves: a low $R_z$ moves the zero above the second-pole pair, while a high $R_z$ raises the crossover towards the higher poles. At schematic level the worst phase margin is \SI{64.2}{\degree} ($R_z$ high, $C_c$ low, SF, \SI{-40}{\celsius}, \SI{1.98}{V}) and the worst unity-gain frequency is \SI{16.1}{MHz} ($R_z$ low, $C_c$ high, FS, \SI{125}{\celsius}, \SI{1.62}{V}). After layout they fall to \SI{62.0}{\degree} ($R_z$ low, $C_c$ low, SF, \SI{27}{\celsius}, \SI{1.62}{V}) and \SI{15.8}{MHz} (same corner as before). Both targets are met in every run, but with only \SI{2.0}{\degree} and \SI{0.8}{MHz} to spare at the worst corners.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig/rc_corners.pdf}
+\caption{Phase margin versus unity-gain frequency for 270 combinations of process, temperature, supply and the PDK corners of $R_z$ and $C_c$, at schematic level and after layout. Dashed lines mark the \SI{60}{\degree} and \SI{15}{MHz} targets.}
+\label{fig:rc}
+\end{figure}
+
+\section{Physical Design}
+\subsection{Layout}
+The layout (Fig.~\ref{fig:layout}) was built in Magic~\cite{magic}. Each transistor was generated with the PDK's parameterized cell generator as a multi-finger device with all gate fingers joined and an individual guard ring: substrate ties for NMOS devices and n-well ties for PMOS devices. The PMOS devices form the top row, the input pair the middle row and the bias and output-sink devices the bottom row, with the compensation network on the right. The input pair M1--M2 and the mirror M3--M4 are placed mirror-symmetrically about a common axis so that their source and drain connections see equal routing. Placement and routing were scripted in Tcl from the extracted device geometry, and the routing was checked for connectivity and metal spacing before use. Within each device, metal2 straps join the source and drain fingers. Vertical metal3 tracks carry the internal nets $n_1$, $n_2$, the tail node and the output. Wide metal1 rails at the top and bottom distribute VDD and ground.
+
+The Miller capacitor is a \SI{26.27}{} $\times$ \SI{26.27}{\micro m} metal3--metal4 MIM capacitor. Its bottom plate connects to the low-impedance output node, so that the larger bottom-plate parasitic loads the output rather than the high-impedance first-stage output. The nulling resistor is a high-resistance poly resistor; its precision-resistor implant (RPM) was widened to the minimum \SI{1.27}{\micro m} required by design rule rpm.1. The complete layout occupies \SI{130.6}{} $\times$ \SI{61.3}{\micro m} (\SI{0.0080}{mm^2}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{fig/layout.pdf}
+\caption{Layout of the OTA in SKY130 (\SI{130.6}{} $\times$ \SI{61.3}{\micro m}), showing poly and metal1--metal4. Pin labels mark the signal and supply terminals.}
+\label{fig:layout}
+\end{figure*}
+
+\subsection{Verification}
+A full flattened DRC run in Magic with the SKY130 rule deck reports zero violations. As an independent check, the exported GDS was run through KLayout~\cite{klayout} with the SKY130 rule deck (front-end, back-end and off-grid checks), which also reports zero violations. LVS, performed with Netgen~\cite{netgen} between the layout-extracted netlist and the Xschem~\cite{xschem} schematic netlist, reports that the netlists match uniquely. Parasitic capacitances were then extracted with Magic (203 coupling and ground capacitances, with no coupling threshold); wiring resistance was not extracted. The routing is short and wide (\SI{0.125}{\ohm/sq} for metal1 and metal2, \SI{0.047}{\ohm/sq} for metal3 and metal4), so its resistance is expected to be small next to $R_z$, but this was not simulated.
+
+\section{Post-Layout Results}
+\label{sec:post}
+The extracted netlist contains a \SI{60.3}{fF} capacitor directly across the MIM capacitor, inside the capacitor cell. It is the metal4-over-metal3 overlap of the two capacitor plates: \SI{98.1}{\percent} of the \SI{683}{\micro m^2} overlap lies over the MIM dielectric, and the cap\_mim\_m3\_1 model already contains that capacitance in its area and perimeter terms. Keeping it counts the same capacitance twice and raises the effective $C_c$ to \SI{1.46}{pF}. With the netlist exactly as extracted, the unity-gain frequency drops to \SI{24.0}{MHz} (\SI{-5.9}{\percent}) while the phase margin appears almost unchanged (\SI{75.2}{\degree}); most of that bandwidth loss is this artefact, and the lower crossover hides part of the real phase-margin loss. The results below therefore use the extracted netlist with only this capacitor removed. Table~\ref{tab:cmp} lists both versions.
+
+With the correction, the routing and junction capacitance on $n_2$ and the output lowers the unity-gain frequency by \SI{2.9}{\percent}, from 25.5 to \SI{24.8}{MHz}, and the phase margin by \SI{2.6}{\degree}, to \SI{73.2}{\degree}. DC gain, noise, swing and power are unchanged. Over the 45 PVT corners, the post-layout unity-gain frequency stays above \SI{18.2}{MHz} and the phase margin above \SI{71.1}{\degree} (Fig.~\ref{fig:pvt}); including the $R_z$ and $C_c$ corners, the worst cases are \SI{15.8}{MHz} and \SI{62.0}{\degree} (Section~\ref{sec:rc}).
+
+\begin{table}[t]
+\centering
+\caption{Schematic Versus Post-Layout Performance (TT, \SI{27}{\celsius}, \SI{1.8}{V}, $C_L = \SI{2}{pF}$). ``Corrected'': Extracted Netlist Without the Double-Counted MIM Plate Overlap.}
+\label{tab:cmp}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Parameter & Schematic & Corrected & As extracted \\
+\midrule
+DC gain (dB) & 83.2 & 83.2 & 83.2 \\
+Unity-gain freq. (MHz) & 25.5 & 24.8 & 24.0 \\
+Phase margin (\si{\degree}) & 75.8 & 73.2 & 75.2 \\
+Gain margin (dB) & 12.9 & 13.2 & 13.3 \\
+Slew rate +/$-$ (V/\si{\micro s}) & 11.9/11.8 & 11.8/11.5 & 11.3/11.0 \\
+Settling \SI{0.1}{\percent} +/$-$ (ns) & 57/56 & 52/54 & 59/58 \\
+PSRR+/$-$ at \SI{1}{kHz} (dB) & 81.4/79.0 & 81.4/79.0 & 81.3/79.0 \\
+Output noise, follower (\si{\micro V_{rms}}) & 290 & 285 & 282 \\
+Power (\si{\micro W}) & 234 & 234 & 234 \\
+Worst UGF, 45 PVT (MHz) & 18.7 & 18.2 & 17.6 \\
+Worst PM, 45 PVT (\si{\degree}) & 73.7 & 71.1 & 73.1 \\
+Worst UGF, 270 R/C (MHz) & 16.1 & 15.8 & -- \\
+Worst PM, 270 R/C (\si{\degree}) & 64.2 & 62.0 & -- \\
+\midrule
+Input CM range (TT) & \multicolumn{3}{l}{0.75--\SI{1.175}{V}} \\
+Offset $\sigma$ (200 MC) & \multicolumn{3}{l}{\SI{1.94}{mV}} \\
+Area & \multicolumn{3}{l}{\SI{0.0080}{mm^2}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A common figure of merit for OTAs is $\mathrm{FoM}_S = \mathrm{GBW}\cdot C_L / I_{total}$. With the corrected post-layout values this gives $\SI{24.8}{MHz} \times \SI{2}{pF} / \SI{130}{\micro A} = \SI{380}{MHz\cdot pF/mA}$, which is typical for a conventional two-stage design without gain-boosting or current-reuse techniques.
+
+\section{Conclusion}
+A two-stage Miller-compensated OTA was designed, laid out and verified in the SkyWater SKY130 process using only open-source tools. After layout the amplifier achieves \SI{83.2}{dB} gain, \SI{24.8}{MHz} unity-gain frequency and \SI{73.2}{\degree} phase margin at \SI{234}{\micro W} while driving \SI{2}{pF}. Its phase margin rests on a compensation zero placed just below a complex second-pole pair; the current mirror costs about \SI{6}{\degree}. The layout is clean in two independent DRC tools and LVS-matched. A double-counted plate-overlap capacitance in the extracted netlist was identified and removed, which shows that the true post-layout cost is about \SI{3}{\percent} in bandwidth and \SI{2.6}{\degree} in phase margin. Combined with the PDK corners of the compensation resistor and capacitor, the design still meets its targets at every corner, but with thin margins (\SI{62.0}{\degree}, \SI{15.8}{MHz}). The other limitations are the narrow input common-mode range at the lowest supply, an ideal \SI{10}{\micro A} reference current, offset characterised with device mismatch models only for an input pair and mirror that are not interdigitated, and capacitance-only extraction. Future work therefore includes more compensation margin, a low-threshold or PMOS input pair, an on-chip bias current generator, a common-centroid input pair and mirror with dummy devices, post-layout Monte Carlo analysis, resistance extraction, and fabrication on a multi-project shuttle.
+
+\section*{Acknowledgment}
+The author thanks the developers of the SKY130 PDK and of the open-source tools used in this work. Generative AI tools assisted with scripting and with drafting of the text; all design decisions, simulation data and results were reviewed and verified by the author.
+
+\begin{thebibliography}{99}
+\bibitem{allen} P. E. Allen and D. R. Holberg, \emph{CMOS Analog Circuit Design}, 3rd ed. New York, NY, USA: Oxford Univ. Press, 2012.
+\bibitem{razavi} B. Razavi, \emph{Design of Analog CMOS Integrated Circuits}, 2nd ed. New York, NY, USA: McGraw-Hill, 2017.
+\bibitem{gray} P. R. Gray, P. J. Hurst, S. H. Lewis, and R. G. Meyer, \emph{Analysis and Design of Analog Integrated Circuits}, 5th ed. Hoboken, NJ, USA: Wiley, 2009.
+\bibitem{jespers} P. G. A. Jespers and B. Murmann, \emph{Systematic Design of Analog CMOS Circuits Using Pre-Computed Lookup Tables}. Cambridge, U.K.: Cambridge Univ. Press, 2017.
+\bibitem{palmisano} G. Palmisano and G. Palumbo, ``An optimized compensation strategy for two-stage CMOS op amps,'' \emph{IEEE Trans. Circuits Syst. I, Fundam. Theory Appl.}, vol. 42, no. 3, pp. 178--182, Mar. 1995.
+\bibitem{pelgrom} M. J. M. Pelgrom, A. C. J. Duinmaijer, and A. P. G. Welbers, ``Matching properties of MOS transistors,'' \emph{IEEE J. Solid-State Circuits}, vol. 24, no. 5, pp. 1433--1439, Oct. 1989.
+\bibitem{skywater} SkyWater Technology and Google, ``SkyWater SKY130 open source PDK.'' [Online]. Available: \url{https://github.com/google/skywater-pdk}
+\bibitem{openpdks} R. T. Edwards, ``open\_pdks: PDK installer for open-source EDA tools.'' [Online]. Available: \url{https://github.com/RTimothyEdwards/open_pdks}
+\bibitem{magic} J. K. Ousterhout, G. T. Hamachi, R. N. Mayo, W. S. Scott, and G. S. Taylor, ``Magic: A VLSI layout system,'' in \emph{Proc. 21st Design Automation Conf.}, 1984, pp. 152--159.
+\bibitem{netgen} R. T. Edwards, ``Netgen: netlist comparison (LVS) tool.'' [Online]. Available: \url{http://opencircuitdesign.com/netgen}
+\bibitem{xschem} S. Schippers, ``Xschem: schematic capture and netlisting EDA tool.'' [Online]. Available: \url{https://xschem.sourceforge.io}
+\bibitem{ngspice} ``ngspice: open source mixed-signal circuit simulator.'' [Online]. Available: \url{https://ngspice.sourceforge.io}
+\bibitem{klayout} M. K\"offerlein, ``KLayout: layout viewer and editor.'' [Online]. Available: \url{https://www.klayout.de}
+\bibitem{iicosic} Department for Integrated Circuits, Johannes Kepler University Linz, ``IIC-OSIC-TOOLS: open-source IC design environment.'' [Online]. Available: \url{https://github.com/iic-jku/IIC-OSIC-TOOLS}
+\bibitem{tinytapeout} ``Tiny Tapeout.'' [Online]. Available: \url{https://tinytapeout.com}
+\end{thebibliography}
+
+\end{document}

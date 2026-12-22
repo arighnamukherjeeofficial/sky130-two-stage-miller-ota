@@ -1,0 +1,3 @@
+# Project xschemrc for IIC-OSIC-TOOLS: load the PDK settings, then add this folder.
+source $env(PDK_ROOT)/sky130A/libs.tech/xschem/xschemrc
+append XSCHEM_LIBRARY_PATH :[file dirname [info script]]

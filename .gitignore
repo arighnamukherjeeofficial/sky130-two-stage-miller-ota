@@ -1,0 +1,17 @@
+# Magic intermediate files
+*.ext
+*.sim
+*.nodes
+*.res.ext
+extfiles/
+# simulator scratch files
+sim/results*/*.sp
+sim/results*/*.dat
+sim/results*/ota_*.spice
+__pycache__/
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
