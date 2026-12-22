@@ -2,7 +2,7 @@
 
 **Schematic → simulation → layout → DRC → LVS → parasitic extraction → post-layout verification → GDS**, using only open-source tools and the open SkyWater 130 nm PDK.
 
-![Process](https://img.shields.io/badge/process-SkyWater%20SKY130-2557d6) ![DRC](https://img.shields.io/badge/DRC%20(Magic%20%2B%20KLayout)-0%20errors-1f9d63) ![LVS](https://img.shields.io/badge/LVS-match-1f9d63) ![Corners](https://img.shields.io/badge/corner%20runs-675%2F675%20pass-1f9d63) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+![Process](https://img.shields.io/badge/process-SkyWater%20SKY130-2557d6) ![DRC](https://img.shields.io/badge/DRC%20(Magic%20%2B%20KLayout)-0%20errors-1f9d63) ![LVS](https://img.shields.io/badge/LVS-match-1f9d63) ![Corners](https://img.shields.io/badge/corner%20runs-900%2F900%20pass-1f9d63) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **[Project page (3D layout and live simulation)](https://arighnamukherjeeofficial.github.io/sky130-two-stage-miller-ota/)** · **[Paper (PDF)](paper/paper.pdf)** · **[GDS](gds/ota.gds)** · **[Verification summary](results/verification.md)**
 
@@ -46,7 +46,7 @@ The design was taken through the full analog flow and verified at every step:
 | DRC on the GDS | KLayout, SKY130 rule deck (`sky130A_mr.drc`) | **0 violations** |
 | LVS | Netgen | **Netlists match uniquely** |
 | Parasitic extraction | Magic, capacitance only | `layout/ota_pex.spice` |
-| Post-layout simulation | ngspice, 45 PVT corners + 270 R/C-corner runs | Stable at every corner (worst phase margin 62.0°) |
+| Post-layout simulation | ngspice, 45 PVT corners + 270 R/C-corner runs + 225 runs at the input-range edges | Stable at every corner (worst phase margin 61.1°) |
 | GDS export | Magic | `gds/ota.gds` |
 
 All tools run inside the [IIC-OSIC-TOOLS](https://github.com/iic-jku/IIC-OSIC-TOOLS) container. Every number below comes from the logs in [`results/`](results) and the JSON files in [`sim/results/`](sim/results/summary.json), [`sim/results_postlayout/`](sim/results_postlayout/summary.json) and [`sim/results_postlayout_nomimc/`](sim/results_postlayout_nomimc/summary.json).
@@ -83,9 +83,10 @@ Worst cases over the corner sweeps:
 | 45 PVT corners, schematic | 72.8 – 86.0 dB | 18.7 – 34.4 MHz | 73.7 – 78.7° | 209 – 260 µW |
 | 45 PVT corners, post-layout | 72.8 – 86.0 dB | 18.2 – 33.1 MHz | 71.1 – 76.1° | 209 – 260 µW |
 | 270 runs: PVT × R<sub>z</sub>, C<sub>c</sub> corners, schematic | ≥ 72.8 dB | ≥ 16.1 MHz | ≥ 64.2° | – |
-| 270 runs: PVT × R<sub>z</sub>, C<sub>c</sub> corners, post-layout | ≥ 72.8 dB | **≥ 15.8 MHz** | **≥ 62.0°** | – |
+| 270 runs: PVT × R<sub>z</sub>, C<sub>c</sub> corners, post-layout | ≥ 72.8 dB | ≥ 15.8 MHz | ≥ 62.0° | – |
+| 225 runs: the same at the input-range edges (0.80 V and 1.05 V), post-layout | ≥ 78.9 dB | **≥ 15.1 MHz** | **≥ 61.1°** | – |
 
-PVT: 5 process corners (TT, SS, FF, SF, FS) × −40 / 27 / 125 °C × 1.62 / 1.8 / 1.98 V. All targets are met in every run, but the margins at the worst R/C corners are thin: 2.0° of phase margin and 0.8 MHz of bandwidth.
+PVT: 5 process corners (TT, SS, FF, SF, FS) × −40 / 27 / 125 °C × 1.62 / 1.8 / 1.98 V. The corner sweeps are run with the input at 0.9 V; the last row repeats the critical R/C corners at the edges of the all-corner input range. All targets are met in every run, but the margins are thin: 1.1° of phase margin and **0.1 MHz** of bandwidth at the worst corners.
 
 ## Circuit
 
@@ -232,7 +233,17 @@ All 3 × 3 R/C combinations were simulated at every process corner and temperatu
 - **Post-layout worst phase margin: 62.0°** at R<sub>z</sub> low, C<sub>c</sub> low, SF, 27 °C, 1.62 V. (Schematic: 64.2° at R<sub>z</sub> high, C<sub>c</sub> low, SF, −40 °C, 1.98 V.)
 - **Post-layout worst UGF: 15.8 MHz** at R<sub>z</sub> low, C<sub>c</sub> high, FS, 125 °C, 1.62 V. (Schematic: 16.1 MHz, same corner.)
 
-Both targets (PM > 60°, UGF > 15 MHz) are met in every run, with 2.0° and 0.8 MHz to spare at the worst corners. A low C<sub>c</sub> costs phase margin whichever way R<sub>z</sub> moves: a low R<sub>z</sub> moves the zero above the second-pole pair, while a high R<sub>z</sub> pulls the crossover up towards the higher poles (the UGF reaches 43 MHz at that schematic corner). C<sub>c</sub> = 1.4 pF balances this against the bandwidth lost at the high-C<sub>c</sub>, low-R<sub>z</sub> corner.
+**At the edges of the input range.** These sweeps use a 0.9 V input. The range valid at every corner starts at 0.80 V, where the tail transistor has less headroom and the bandwidth is lower, and reaches 1.05 V at 1.8 V. `char.py --post --rc` therefore repeats the three R/C combinations that set the worst cases (C<sub>c</sub> low with R<sub>z</sub> low or high, and R<sub>z</sub> low with C<sub>c</sub> high) at 0.80 V (VDD 1.62 / 1.8 / 1.98 V) and 1.05 V (VDD 1.8 / 1.98 V), 225 post-layout runs ([log](results/postlayout_nomimc_input_edges.log)):
+
+| Input | Worst UGF | Corner | Worst PM | Corner |
+|---|---|---|---|---|
+| 0.9 V (above) | 15.8 MHz | R<sub>z</sub> low, C<sub>c</sub> high, FS, 125 °C, 1.62 V | 62.0° | R<sub>z</sub> low, C<sub>c</sub> low, SF, 27 °C, 1.62 V |
+| 0.80 V | **15.1 MHz** | R<sub>z</sub> low, C<sub>c</sub> high, FS, 125 °C, 1.62 V | 62.7° | R<sub>z</sub> low, C<sub>c</sub> low, SF, 27 °C, 1.62 V |
+| 1.05 V | 16.4 MHz | R<sub>z</sub> low, C<sub>c</sub> high, SS, 125 °C, 1.8 V | **61.1°** | R<sub>z</sub> high, C<sub>c</sub> low, SF, −40 °C, 1.8 V |
+
+Every run still passes, but over the full input range the real margins are **0.1 MHz** of bandwidth and **1.1°** of phase margin.
+
+Both targets (PM > 60°, UGF > 15 MHz) are met in every run, with 2.0° and 0.8 MHz to spare at the worst corners for a 0.9 V input. A low C<sub>c</sub> costs phase margin whichever way R<sub>z</sub> moves: a low R<sub>z</sub> moves the zero above the second-pole pair, while a high R<sub>z</sub> pulls the crossover up towards the higher poles (the UGF reaches 43 MHz at that schematic corner). C<sub>c</sub> = 1.4 pF balances this against the bandwidth lost at the high-C<sub>c</sub>, low-R<sub>z</sub> corner.
 
 ## PVT corners: full table
 
@@ -307,9 +318,9 @@ The lowest gain, 72.8 dB at SF, −40 °C, 1.62 V, comes from the **input pair**
 | LVS, layout vs. Xschem netlist | Netgen | **Circuits match uniquely** | [`results/lvs_report.out`](results/lvs_report.out) |
 | Device extraction | Magic | 8 device cells, 6 pins | [`layout/ota_extracted.spice`](layout/ota_extracted.spice) |
 | Parasitic extraction | Magic, **capacitance only** | 203 capacitors, no resistors | [`layout/ota_pex.spice`](layout/ota_pex.spice), corrected: [`layout/ota_pex_nomimc.spice`](layout/ota_pex_nomimc.spice) |
-| Post-layout simulation | ngspice | 45 PVT corners + 270 R/C-corner runs, all stable (worst PM 62.0°) | [`results/postlayout_nomimc_characterization.log`](results/postlayout_nomimc_characterization.log) |
+| Post-layout simulation | ngspice | 45 PVT corners + 270 R/C-corner runs + 225 runs at the input-range edges, all stable (worst PM 61.1°) | [`results/postlayout_nomimc_characterization.log`](results/postlayout_nomimc_characterization.log) |
 
-`layout/run_all.sh` runs the whole sequence: schematic netlist → Magic DRC → extraction + LVS → parasitic extraction → GDS export → KLayout DRC → post-layout simulation (as extracted, and corrected with the R/C corners). It stops at the first DRC error, LVS mismatch or KLayout violation.
+`layout/run_all.sh` runs the whole sequence: schematic netlist → Magic DRC → extraction + LVS → parasitic extraction → GDS export → KLayout DRC → post-layout simulation (as extracted, and corrected with the R/C corners at 0.9 V and at the input-range edges). It stops at the first DRC error, LVS mismatch or KLayout violation.
 
 ## Schematic vs. post-layout
 
@@ -392,14 +403,14 @@ Run the placement in the normal Magic window (not `-dnull`), so the device gener
 **4. Verification, GDS and post-layout simulation**
 
 ```bash
-bash run_all.sh          # DRC -> LVS -> PEX -> GDS -> KLayout DRC -> post-layout simulation (about 45 min)
+bash run_all.sh          # DRC -> LVS -> PEX -> GDS -> KLayout DRC -> post-layout simulation (about 1 h)
 cat ../results/drc_report.txt ../results/lvs_summary.txt ../results/klayout_drc_summary.txt
 klayout ../gds/ota.gds
 ```
 
 ## Limitations and future work
 
-- **Thin margins at the worst R/C corners.** After layout, the worst corner leaves 2.0° of phase margin (62.0° against 60°) and 0.8 MHz of bandwidth (15.8 MHz against 15 MHz). A slightly larger C<sub>c</sub> with re-centred R<sub>z</sub>, or a faster second stage, would add margin.
+- **Thin margins at the worst corners.** After layout, over the full input range, the worst corners leave 1.1° of phase margin (61.1° against 60°) and only 0.1 MHz of bandwidth (15.1 MHz against 15 MHz). Bandwidth is the tighter limit, so a larger C<sub>c</sub> is not a fix: it adds phase margin but lowers the worst-case UGF further. The present C<sub>c</sub> and R<sub>z</sub> are already a reasonable balance. Real margin needs more transconductance: a faster second stage (higher g<sub>m6</sub>, which raises the non-dominant poles) together with a higher input-pair g<sub>m1</sub> (more tail current), at some cost in power.
 - **Input common-mode range at low supply.** The range valid at every corner is only 0.80 – 0.90 V at VDD = 1.62 V (0.80 – 1.05 V at 1.8 V). The fix is a low-threshold input pair (nfet_01v8_lvt) or a PMOS input stage.
 - **Ideal bias current.** The 10 µA reference is an ideal source; an on-chip bias generator (e.g. a β-multiplier) is needed for a stand-alone chip.
 - **Matching in the layout.** M1–M2 and M3–M4 are mirror-symmetric but not interdigitated or common-centroid, have no dummy fingers, and the mirror pair is about 24 µm apart. σ = 1.94 mV comes from the device mismatch models only; gradient effects across the layout are not captured, so silicon offset may be larger. Next steps: common-centroid input pair and mirror with dummies, then post-layout Monte Carlo.

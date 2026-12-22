@@ -164,14 +164,14 @@ text {font-family: Sans-Serif;}
 <text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(596.191, 317.463)" >vinp</text>
 <text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(73.416, 353.722)" >ibias</text>
 <text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(827.563, 345.089)" >vout</text>
-<text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(300.356, 149.118)" >vdd</text>
-<text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(539.786, 149.118)" >vdd</text>
-<text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(723.964, 149.118)" >vdd</text>
-<text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(300.356, 287.251)" >vss</text>
-<text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(539.786, 287.251)" >vss</text>
-<text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(392.445, 397.757)" >vss</text>
-<text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(149.036, 400.918)" >vss</text>
-<text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(723.964, 397.757)" >vss</text>
+<text fill="#1f4e9e"  xml:space="preserve" font-size="11.5" transform="translate(300.356, 180.118)" >body: vdd</text>
+<text fill="#1f4e9e"  xml:space="preserve" font-size="11.5" transform="translate(539.786, 180.118)" >body: vdd</text>
+<text fill="#1f4e9e"  xml:space="preserve" font-size="11.5" transform="translate(723.964, 180.118)" >body: vdd</text>
+<text fill="#1f4e9e"  xml:space="preserve" font-size="11.5" transform="translate(300.356, 318.251)" >body: vss</text>
+<text fill="#1f4e9e"  xml:space="preserve" font-size="11.5" transform="translate(539.786, 318.251)" >body: vss</text>
+<text fill="#1f4e9e"  xml:space="preserve" font-size="11.5" transform="translate(392.445, 428.757)" >body: vss</text>
+<text fill="#1f4e9e"  xml:space="preserve" font-size="11.5" transform="translate(149.036, 431.918)" >body: vss</text>
+<text fill="#1f4e9e"  xml:space="preserve" font-size="11.5" transform="translate(723.964, 428.757)" >body: vss</text>
 <text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(591.062, 262.785)" >vss</text>
 <text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(374.027, 204.371)" >n1</text>
 <text fill="#1f4e9e"  xml:space="preserve" font-size="15.8024" transform="translate(561.226, 207.532)" >n2</text>

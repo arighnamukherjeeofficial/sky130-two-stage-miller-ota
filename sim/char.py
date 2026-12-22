@@ -7,7 +7,8 @@
     python3 char.py --resume   # keep the stages already saved in summary.json
     python3 char.py --post     # extracted netlist: skips the analyses that need the
                                # schematic node and device names (ICMR, pole/zero breakdown)
-    python3 char.py --post --rc   # ... and adds the R/C spread corners
+    python3 char.py --post --rc   # ... and adds the R/C spread corners (at 0.9 V and at the
+                                  # edges of the input range)
 
 Inside IIC-OSIC-TOOLS the PDK model library is found through $PDK_ROOT.
 Environment overrides: OTA_LIB (model lib), OTA_DUT (netlist with .subckt ota),
@@ -314,6 +315,28 @@ def rc_corners(dut=None):
     return dict(values_27C={f'{r}/{c}': v for (r, c), v in vals.items()}, worst_pm=w_pm, worst_ugf=w_ugf, runs=len(rows), rows=rows)
 
 
+def rc_edges(dut=None):
+    """R/C corners at the edges of the all-corner input range instead of 0.9 V:
+    0.80 V at 1.62 / 1.8 / 1.98 V and 1.05 V at 1.8 / 1.98 V (1.05 V is outside the 1.62 V range).
+    Only the three R/C combinations that set the worst cases at 0.9 V are run (low Cc for phase
+    margin, low Rz with high Cc for bandwidth): 3 x 5 process x 3 T x 5 = 225 runs."""
+    combos = (('low', 'low'), ('high', 'low'), ('low', 'high'))
+    jobs = [(vcm, r, c, k, tc, vdd) for vcm, vdds in ((0.80, (1.62, 1.8, 1.98)), (1.05, (1.8, 1.98)))
+            for r, c in combos for k, tc, vdd in itertools.product(CORNERS, TEMPS, vdds)]
+    def one(j):
+        vcm, r, c, k, tc, vdd = j
+        x = ac_open(k, tc, vdd, vcm=vcm, dut=dut, name='rce', rc=(r, c))
+        return dict(vcm=vcm, rz=r, cc=c, corner=k, temp=tc, vdd=vdd, UGF_MHz=x['UGF_MHz'], PM_deg=x['PM_deg'], A0_dB=x['A0_dB'])
+    rows = pmap(one, jobs)
+    bad = [r for r in rows if r['PM_deg'] is None or not r['UGF_MHz']]
+    if bad: raise SystemExit(f'R/C edge corners: {len(bad)} runs gave no result')
+    out = dict(runs=len(rows), rows=rows)
+    for vcm in (0.80, 1.05):
+        g = [r for r in rows if r['vcm'] == vcm]
+        out[f'worst_pm_{vcm}V'] = min(g, key=lambda r: r['PM_deg']); out[f'worst_ugf_{vcm}V'] = min(g, key=lambda r: r['UGF_MHz'])
+    return out
+
+
 def follower_vout(corner='tt', temp=27, vdd=1.8, dut=None):
     net = head(corner, temp, vdd, dut) + """
 X1 vinp vout vout vdd vss ib ota
@@ -489,6 +512,11 @@ if __name__ == '__main__':
         sel = lambda r: {k: r[k] for k in ('rz', 'cc', 'rz_k', 'cc_p', 'corner', 'temp', 'vdd')}
         print('R/C spread corners (%d runs): worst PM %.1f deg at %s; worst UGF %.2f MHz at %s' % (
             rc['runs'], rc['worst_pm']['PM_deg'], sel(rc['worst_pm']), rc['worst_ugf']['UGF_MHz'], sel(rc['worst_ugf'])))
+        if todo('rc_edges'): res['rc_edges'] = rc_edges(DUT); save(res)
+        e = res['rc_edges']; sel = lambda r: {k: r[k] for k in ('rz', 'cc', 'corner', 'temp', 'vdd')}
+        for vcm in (0.80, 1.05):
+            w, u = e[f'worst_pm_{vcm}V'], e[f'worst_ugf_{vcm}V']
+            print('R/C corners at VCM = %.2f V: worst PM %.1f deg at %s; worst UGF %.2f MHz at %s' % (vcm, w['PM_deg'], sel(w), u['UGF_MHz'], sel(u)))
     if '--nomc' not in sys.argv and '--quick' not in sys.argv:
         if todo('mc_offset_mV'):
             offs = montecarlo(int(os.environ.get('MC_N', 200)))

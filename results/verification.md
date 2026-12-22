@@ -47,11 +47,12 @@ Data: [`../sim/results/summary.json`](../sim/results/summary.json), [`../sim/res
 | PVT, post-layout as extracted | 45 | PM 73.1 – 78.3°, UGF 17.6 – 32.1 MHz |
 | PVT × R<sub>z</sub> (2.70 / 3.30 / 3.91 kΩ) × C<sub>c</sub> (1.23 / 1.40 / 1.58 pF), VDD 1.62 / 1.98 V, schematic | 270 | worst PM 64.2° (R<sub>z</sub> high, C<sub>c</sub> low, SF, −40 °C, 1.98 V); worst UGF 16.1 MHz (R<sub>z</sub> low, C<sub>c</sub> high, FS, 125 °C, 1.62 V) |
 | Same, post-layout corrected | 270 | worst PM **62.0°** (R<sub>z</sub> low, C<sub>c</sub> low, SF, 27 °C, 1.62 V); worst UGF **15.8 MHz** (R<sub>z</sub> low, C<sub>c</sub> high, FS, 125 °C, 1.62 V) |
+| Same, post-layout corrected, at the input-range edges: 0.80 V (VDD 1.62 / 1.8 / 1.98 V) and 1.05 V (VDD 1.8 / 1.98 V), the three critical R/C combinations | 225 | worst UGF **15.1 MHz** (0.80 V; R<sub>z</sub> low, C<sub>c</sub> high, FS, 125 °C, 1.62 V); worst PM **61.1°** (1.05 V; R<sub>z</sub> high, C<sub>c</sub> low, SF, −40 °C, 1.8 V) — [log](postlayout_nomimc_input_edges.log) |
 | Monte Carlo (tt_mm, mismatch) | 200 | offset mean 0.06 mV (standard error 0.14 mV), σ = 1.94 mV |
 | Input common-mode range, TT 27 °C 1.8 V | 53 | 0.75 – 1.175 V (saturation, gain within 6 dB and UGF within 10 %) |
 | Input common-mode range, 15 process/temperature corners | 30 × 27 | 0.80 – 1.05 V at 1.8 V; 0.80 – 0.90 V at 1.62 V (no corner failed) |
 
-Targets (gain > 70 dB, UGF > 15 MHz, PM > 60°, P < 300 µW) are met in all 675 corner runs. At the worst post-layout R/C corners the margins are 2.0° and 0.8 MHz.
+Targets (gain > 70 dB, UGF > 15 MHz, PM > 60°, P < 300 µW) are met in all 900 corner runs. Over the full input range the worst post-layout margins are 1.1° of phase margin and 0.1 MHz of bandwidth.
 
 ### Analysis checks (TT, 27 °C, 1.8 V, schematic)
 
@@ -65,7 +66,7 @@ Targets (gain > 70 dB, UGF > 15 MHz, PM > 60°, P < 300 µW) are met in all 675 
 
 ## Known limitations
 
-- Thin margins at the worst post-layout R/C corners: 62.0° phase margin and 15.8 MHz UGF against targets of 60° and 15 MHz.
+- Thin margins at the worst post-layout corners: 61.1° phase margin and 15.1 MHz UGF (at the input-range edges) against targets of 60° and 15 MHz. Bandwidth is the tighter limit, so a larger C<sub>c</sub> would not help; more g<sub>m6</sub> and g<sub>m1</sub> would.
 - Input common-mode range is narrow at VDD = 1.62 V (0.80 – 0.90 V over all corners); a low-threshold or PMOS input pair is future work.
 - The 10 µA bias current is an ideal source; an on-chip bias generator is future work.
 - Offset (σ = 1.94 mV) is from device mismatch models only; the input pair and mirror are mirror-symmetric but not common-centroid and have no dummies, so silicon offset may be larger.

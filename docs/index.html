@@ -159,8 +159,8 @@ td.n{font-family:"IBM Plex Mono",monospace}
 @media(max-width:900px){.grid3{grid-template-columns:minmax(0,1fr)}.cmp .r{grid-template-columns:minmax(0,120px) minmax(0,1fr) auto}}
 </style>
 <section id="results" class="band"><div class="wrap">
-<h2>Layout parasitics cost 4 % of bandwidth and none of the stability</h2>
-<p class="lede">Every one of the 45 PVT corners keeps more than 71° of phase margin before and after extraction. With the PDK corners of R<sub>z</sub> and C<sub>c</sub> added (270 runs), the post-layout worst case is 62.0° and 15.8 MHz: the targets are met, with thin margins. Layout capacitance lowers the unity-gain frequency from 25.5 to 24.8 MHz and the phase margin by 2.6°; DC behaviour is unchanged. The extracted netlist is used without a 60 fF plate-overlap capacitor across the MIM that the capacitor model already contains.</p>
+<h2>Layout capacitance costs 3 % of bandwidth and 2.6° of phase margin</h2>
+<p class="lede">Every one of the 45 PVT corners keeps more than 71° of phase margin before and after extraction. With the PDK corners of R<sub>z</sub> and C<sub>c</sub> added (270 runs), the post-layout worst case is 62.0° and 15.8 MHz at a 0.9 V input, and 61.1° and 15.1 MHz at the edges of the input range: the targets are met, with thin margins. Layout capacitance lowers the unity-gain frequency from 25.5 to 24.8 MHz and the phase margin by 2.6°; DC behaviour is unchanged. The extracted netlist is used without a 60 fF plate-overlap capacitor across the MIM that the capacitor model already contains.</p>
 <div class="key"><span><i style="background:var(--blue)"></i>Schematic</span><span><i style="background:var(--orange)"></i>Post-layout (extracted capacitance)</span></div>
 <div class="cmp" id="cmp"></div>
 <div class="grid3">
@@ -353,14 +353,14 @@ text {font-family: Sans-Serif;}
 <text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(596.191, 317.463)" >vinp</text>
 <text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(73.416, 353.722)" >ibias</text>
 <text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(827.563, 345.089)" >vout</text>
-<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(300.356, 149.118)" >vdd</text>
-<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(539.786, 149.118)" >vdd</text>
-<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(723.964, 149.118)" >vdd</text>
-<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(300.356, 287.251)" >vss</text>
-<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(539.786, 287.251)" >vss</text>
-<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(392.445, 397.757)" >vss</text>
-<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(149.036, 400.918)" >vss</text>
-<text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(723.964, 397.757)" >vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="11.5" transform="translate(300.356, 180.118)" >body: vdd</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="11.5" transform="translate(539.786, 180.118)" >body: vdd</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="11.5" transform="translate(723.964, 180.118)" >body: vdd</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="11.5" transform="translate(300.356, 318.251)" >body: vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="11.5" transform="translate(539.786, 318.251)" >body: vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="11.5" transform="translate(392.445, 428.757)" >body: vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="11.5" transform="translate(149.036, 431.918)" >body: vss</text>
+<text fill="#00ccee"  xml:space="preserve" font-size="11.5" transform="translate(723.964, 428.757)" >body: vss</text>
 <text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(591.062, 262.785)" >vss</text>
 <text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(374.027, 204.371)" >n1</text>
 <text fill="#00ccee"  xml:space="preserve" font-size="15.8024" transform="translate(561.226, 207.532)" >n2</text>
@@ -915,6 +915,7 @@ const spec = [['DC gain', '83.2 dB', '83.2 dB'], ['Unity-gain frequency', '25.5 
   ['Input common-mode range, TT', '0.75 – 1.175 V', '—'], ['Input common-mode range, all corners (1.8 / 1.62 V)', '0.80 – 1.05 / 0.80 – 0.90 V', '—'],
   ['Systematic offset', '−7.8 µV', '−7.8 µV'], ['Offset σ (200 Monte Carlo runs)', '1.94 mV', '—'],
   ['Worst-case UGF / PM (45 PVT corners)', '18.7 MHz / 73.7°', '18.2 MHz / 71.1°'], ['Worst-case UGF / PM (270 PVT × Rz, Cc corner runs)', '16.1 MHz / 64.2°', '15.8 MHz / 62.0°'],
+  ['Worst-case UGF / PM at the input-range edges (0.80 / 1.05 V)', '—', '15.1 MHz / 61.1°'],
   ['Layout area', '—', '130.6 × 61.3 µm (0.0080 mm²)']];
 $('spec').innerHTML = spec.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('');
 function drawResults() {

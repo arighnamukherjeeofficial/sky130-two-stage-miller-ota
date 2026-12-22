@@ -21,5 +21,7 @@ for line in open(src):
             out.append(l)
         sub = []
 out += sub
+if not removed:     # the extraction or the netlist format changed: do not silently simulate the wrong netlist
+    sys.exit(f'remove_mim_overlap.py: no capacitor across a cap_mim_m3 device found in {src}')
 open(dst, 'w').writelines(out)
-print(f'{dst}: removed', removed if removed else 'nothing')
+print(f'{dst}: removed', removed)

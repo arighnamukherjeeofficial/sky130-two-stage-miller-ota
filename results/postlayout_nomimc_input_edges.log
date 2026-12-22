@@ -1,0 +1,2 @@
+R/C corners at VCM = 0.80 V: worst PM 62.7 deg at {'rz': 'low', 'cc': 'low', 'corner': 'sf', 'temp': 27, 'vdd': 1.62}; worst UGF 15.13 MHz at {'rz': 'low', 'cc': 'high', 'corner': 'fs', 'temp': 125, 'vdd': 1.62}
+R/C corners at VCM = 1.05 V: worst PM 61.1 deg at {'rz': 'high', 'cc': 'low', 'corner': 'sf', 'temp': -40, 'vdd': 1.8}; worst UGF 16.44 MHz at {'rz': 'low', 'cc': 'high', 'corner': 'ss', 'temp': 125, 'vdd': 1.8}
