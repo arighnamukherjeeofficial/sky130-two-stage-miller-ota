@@ -1,0 +1,191 @@
+magic
+tech sky130A
+magscale 1 2
+timestamp 1797923230
+<< pwell >>
+rect -683 -1179 683 1179
+<< nmos >>
+rect -487 -1031 -287 969
+rect -229 -1031 -29 969
+rect 29 -1031 229 969
+rect 287 -1031 487 969
+<< ndiff >>
+rect -545 957 -487 969
+rect -545 -1019 -533 957
+rect -499 -1019 -487 957
+rect -545 -1031 -487 -1019
+rect -287 957 -229 969
+rect -287 -1019 -275 957
+rect -241 -1019 -229 957
+rect -287 -1031 -229 -1019
+rect -29 957 29 969
+rect -29 -1019 -17 957
+rect 17 -1019 29 957
+rect -29 -1031 29 -1019
+rect 229 957 287 969
+rect 229 -1019 241 957
+rect 275 -1019 287 957
+rect 229 -1031 287 -1019
+rect 487 957 545 969
+rect 487 -1019 499 957
+rect 533 -1019 545 957
+rect 487 -1031 545 -1019
+<< ndiffc >>
+rect -533 -1019 -499 957
+rect -275 -1019 -241 957
+rect -17 -1019 17 957
+rect 241 -1019 275 957
+rect 499 -1019 533 957
+<< psubdiff >>
+rect -647 1109 -551 1143
+rect 551 1109 647 1143
+rect -647 1047 -613 1109
+rect 613 1047 647 1109
+rect -647 -1109 -613 -1047
+rect 613 -1109 647 -1047
+rect -647 -1143 -551 -1109
+rect 551 -1143 647 -1109
+<< psubdiffcont >>
+rect -551 1109 551 1143
+rect -647 -1047 -613 1047
+rect 613 -1047 647 1047
+rect -551 -1143 551 -1109
+<< poly >>
+rect -487 1041 -287 1057
+rect -487 1007 -471 1041
+rect -303 1007 -287 1041
+rect -487 969 -287 1007
+rect -229 1041 -29 1057
+rect -229 1007 -213 1041
+rect -45 1007 -29 1041
+rect -229 969 -29 1007
+rect 29 1041 229 1057
+rect 29 1007 45 1041
+rect 213 1007 229 1041
+rect 29 969 229 1007
+rect 287 1041 487 1057
+rect 287 1007 303 1041
+rect 471 1007 487 1041
+rect 287 969 487 1007
+rect -487 -1057 -287 -1031
+rect -229 -1057 -29 -1031
+rect 29 -1057 229 -1031
+rect 287 -1057 487 -1031
+<< polycont >>
+rect -471 1007 -303 1041
+rect -213 1007 -45 1041
+rect 45 1007 213 1041
+rect 303 1007 471 1041
+<< locali >>
+rect -647 1109 -551 1143
+rect 551 1109 647 1143
+rect -647 1047 -613 1109
+rect 613 1047 647 1109
+rect -516 1007 -471 1041
+rect -303 1007 -213 1041
+rect -45 1007 45 1041
+rect 213 1007 303 1041
+rect 471 1007 516 1041
+rect -533 957 -499 973
+rect -533 -1035 -499 -1019
+rect -275 957 -241 973
+rect -275 -1035 -241 -1019
+rect -17 957 17 973
+rect -17 -1035 17 -1019
+rect 241 957 275 973
+rect 241 -1035 275 -1019
+rect 499 957 533 973
+rect 499 -1035 533 -1019
+rect -647 -1109 -613 -1047
+rect 613 -1109 647 -1047
+rect -647 -1143 -551 -1109
+rect 551 -1143 647 -1109
+<< viali >>
+rect -490 1109 490 1143
+rect -471 1007 -303 1041
+rect -213 1007 -45 1041
+rect 45 1007 213 1041
+rect 303 1007 471 1041
+rect -647 -887 -613 887
+rect -533 -1019 -499 957
+rect -275 -1019 -241 957
+rect -17 -1019 17 957
+rect 241 -1019 275 957
+rect 499 -1019 533 957
+rect 613 -887 647 887
+rect -490 -1143 490 -1109
+<< metal1 >>
+rect -502 1143 502 1149
+rect -502 1109 -490 1143
+rect 490 1109 502 1143
+rect -502 1103 502 1109
+rect -483 1041 -291 1047
+rect -225 1041 -33 1047
+rect 33 1041 225 1047
+rect 291 1041 483 1047
+rect -516 1007 -471 1041
+rect -303 1007 -213 1041
+rect -45 1007 45 1041
+rect 213 1007 303 1041
+rect 471 1007 516 1041
+rect -483 1001 -291 1007
+rect -225 1001 -33 1007
+rect 33 1001 225 1007
+rect 291 1001 483 1007
+rect -539 957 -493 969
+rect -653 887 -607 899
+rect -653 -887 -647 887
+rect -613 -887 -607 887
+rect -653 -899 -607 -887
+rect -539 -1019 -533 957
+rect -499 -1019 -493 957
+rect -539 -1031 -493 -1019
+rect -281 957 -235 969
+rect -281 -1019 -275 957
+rect -241 -1019 -235 957
+rect -281 -1031 -235 -1019
+rect -23 957 23 969
+rect -23 -1019 -17 957
+rect 17 -1019 23 957
+rect -23 -1031 23 -1019
+rect 235 957 281 969
+rect 235 -1019 241 957
+rect 275 -1019 281 957
+rect 235 -1031 281 -1019
+rect 493 957 539 969
+rect 493 -1019 499 957
+rect 533 -1019 539 957
+rect 607 887 653 899
+rect 607 -887 613 887
+rect 647 -887 653 887
+rect 607 -899 653 -887
+rect 493 -1031 539 -1019
+rect -502 -1109 502 -1103
+rect -502 -1143 -490 -1109
+rect 490 -1143 502 -1109
+rect -502 -1149 502 -1143
+<< labels >>
+rlabel psubdiffcont 0 -1126 0 -1126 0 B
+port 7 nsew
+rlabel ndiffc -516 -31 -516 -31 0 D0
+port 8 nsew
+rlabel polycont -387 1024 -387 1024 0 G
+port 3 nsew
+rlabel ndiffc -258 -31 -258 -31 0 S1
+port 9 nsew
+rlabel polycont -129 1024 -129 1024 0 G
+port 3 nsew
+rlabel ndiffc 0 -31 0 -31 0 D2
+port 10 nsew
+rlabel polycont 129 1024 129 1024 0 G
+port 3 nsew
+rlabel ndiffc 258 -31 258 -31 0 S3
+port 11 nsew
+rlabel polycont 387 1024 387 1024 0 G
+port 3 nsew
+<< properties >>
+string FIXED_BBOX -630 -1126 630 1126
+string gencell sky130_fd_pr__nfet_01v8
+string library sky130
+string parameters w 10 l 1 m 1 nf 4 diffcov 100 polycov 100 guard 1 glc 1 grc 1 gtc 1 gbc 1 tbcov 100 rlcov 100 topc 1 botc 0 poverlap 0 doverlap 1 lmin 0.15 wmin 0.42 class mosfet compatible {sky130_fd_pr__nfet_01v8 sky130_fd_pr__nfet_01v8_lvt  sky130_fd_bs_flash__special_sonosfet_star  sky130_fd_pr__nfet_g5v0d10v5 sky130_fd_pr__nfet_05v0_nvt  sky130_fd_pr__nfet_03v3_nvt} full_metal 1 conn_gates 1 viasrc 100 viadrn 100 viagate 100 viagb 80 viagr 80 viagl 80 viagt 80 doports 1
+<< end >>

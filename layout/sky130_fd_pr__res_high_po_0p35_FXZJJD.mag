@@ -1,0 +1,83 @@
+magic
+tech sky130A
+magscale 1 2
+timestamp 1797923261
+<< pwell >>
+rect -201 -817 201 817
+<< psubdiff >>
+rect -165 747 -69 781
+rect 69 747 165 781
+rect -165 685 -131 747
+rect 131 685 165 747
+rect -165 -747 -131 -685
+rect 131 -747 165 -685
+rect -165 -781 -69 -747
+rect 69 -781 165 -747
+<< psubdiffcont >>
+rect -69 747 69 781
+rect -165 -685 -131 685
+rect 131 -685 165 685
+rect -69 -781 69 -747
+<< xpolycontact >>
+rect -35 219 35 651
+rect -35 -651 35 -219
+<< ppolyres >>
+rect -35 -219 35 219
+<< locali >>
+rect -165 747 -105 781
+rect 105 747 165 781
+rect -165 685 -131 747
+rect 131 685 165 747
+rect -165 -747 -131 -685
+rect 131 -747 165 -685
+rect -165 -781 -105 -747
+rect 105 -781 165 -747
+<< viali >>
+rect -105 747 -69 781
+rect -69 747 69 781
+rect 69 747 105 781
+rect -165 -598 -131 598
+rect -19 236 19 633
+rect -19 -633 19 -236
+rect 131 -598 165 598
+rect -105 -781 -69 -747
+rect -69 -781 69 -747
+rect 69 -781 105 -747
+<< metal1 >>
+rect -117 781 117 787
+rect -117 747 -105 781
+rect 105 747 117 781
+rect -117 741 117 747
+rect -25 633 25 645
+rect -171 598 -125 610
+rect -171 -598 -165 598
+rect -131 -598 -125 598
+rect -25 236 -19 633
+rect 19 236 25 633
+rect -25 224 25 236
+rect 125 598 171 610
+rect -171 -610 -125 -598
+rect -25 -236 25 -224
+rect -25 -633 -19 -236
+rect 19 -633 25 -236
+rect 125 -598 131 598
+rect 165 -598 171 598
+rect 125 -610 171 -598
+rect -25 -645 25 -633
+rect -117 -747 117 -741
+rect -117 -781 -105 -747
+rect 105 -781 117 -747
+rect -117 -787 117 -781
+<< labels >>
+rlabel psubdiffcont 0 -764 0 -764 0 B
+port 1 nsew
+rlabel xpolycontact 0 616 0 616 0 R1
+port 2 nsew
+rlabel xpolycontact 0 -616 0 -616 0 R2
+port 3 nsew
+<< properties >>
+string FIXED_BBOX -148 -764 148 764
+string gencell sky130_fd_pr__res_high_po_0p35
+string library sky130
+string parameters w 0.350 l 2.35 m 1 nx 1 wmin 0.350 lmin 0.50 class resistor rho 319.8 val 3.26k dummy 0 dw 0.0 term 194.82 sterm 0.0 caplen 0 guard 1 glc 1 grc 1 gtc 1 gbc 1 compatible {sky130_fd_pr__res_high_po_0p35  sky130_fd_pr__res_high_po_0p69 sky130_fd_pr__res_high_po_1p41  sky130_fd_pr__res_high_po_2p85 sky130_fd_pr__res_high_po_5p73} snake 0 full_metal 1 wmax 0.350 vias 1 n_guard 0 hv_guard 0 viagb 80 viagt 80 viagl 80 viagr 80 doports 1
+<< end >>

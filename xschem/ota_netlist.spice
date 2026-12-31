@@ -1,0 +1,22 @@
+.subckt ota vdd vss vinn vinp ibias vout
+*.PININFO vdd:B vss:B vinn:I vinp:I ibias:B vout:O
+XM3 n1 n1 vdd vdd sky130_fd_pr__pfet_01v8 L=1 W=20 nf=2 ad=2.9 as=5.8 pd=20.58 ps=41.16 nrd=0.0145
++ nrs=0.0145 sa=0 sb=0 sd=0 mult=1 m=1
+XM4 n2 n1 vdd vdd sky130_fd_pr__pfet_01v8 L=1 W=20 nf=2 ad=2.9 as=5.8 pd=20.58 ps=41.16 nrd=0.0145
++ nrs=0.0145 sa=0 sb=0 sd=0 mult=1 m=1
+XM6 vout n2 vdd vdd sky130_fd_pr__pfet_01v8 L=1 W=200 nf=20 ad=29 as=31.9 pd=205.8 ps=226.4
++ nrd=0.00145 nrs=0.00145 sa=0 sb=0 sd=0 mult=1 m=1
+XM1 n1 vinn tail vss sky130_fd_pr__nfet_01v8 L=1 W=40 nf=4 ad=5.8 as=8.7 pd=41.16 ps=61.74
++ nrd=0.00725 nrs=0.00725 sa=0 sb=0 sd=0 mult=1 m=1
+XM2 n2 vinp tail vss sky130_fd_pr__nfet_01v8 L=1 W=40 nf=4 ad=5.8 as=8.7 pd=41.16 ps=61.74
++ nrd=0.00725 nrs=0.00725 sa=0 sb=0 sd=0 mult=1 m=1
+XM5 tail ibias vss vss sky130_fd_pr__nfet_01v8 L=1 W=8 nf=4 ad=1.16 as=1.74 pd=9.16 ps=13.74
++ nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1 m=1
+XM8 ibias ibias vss vss sky130_fd_pr__nfet_01v8 L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16
++ nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1 m=1
+XM7 vout ibias vss vss sky130_fd_pr__nfet_01v8 L=1 W=40 nf=20 ad=5.8 as=6.38 pd=45.8 ps=50.38
++ nrd=0.00725 nrs=0.00725 sa=0 sb=0 sd=0 mult=1 m=1
+XR1 nz n2 vss sky130_fd_pr__res_high_po_0p35 L=2.35 mult=1 m=1
+XC1 nz vout sky130_fd_pr__cap_mim_m3_1 W=26.27 L=26.27 MF=1 m=1
+.ends
+.end

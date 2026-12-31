@@ -1,0 +1,64 @@
+ngspice jobs in parallel: 4
+== Nominal == {'A0_dB': 83.1591, 'UGF_MHz': 24.7689, 'PM_deg': 73.1976, 'GM_dB': 13.2463, 'P_uW': 234.4642}
+tran (0.8 -> 1.1 V step) {'step_V': [0.8, 1.1], 'SR_rise_V_us': 11.764705882352915, 'SR_fall_V_us': 11.505273250239554, 'settle_rise_ns': 51.74999999999997, 'settle_fall_ns': 53.75000000000012}
+PSRR vs frequency {'10': {'PSRRp_dB': 82.7, 'PSRRm_dB': 79.0}, '1000': {'PSRRp_dB': 81.4, 'PSRRm_dB': 79.0}, '100000': {'PSRRp_dB': 47.2, 'PSRRm_dB': 78.9}, '1e+06': {'PSRRp_dB': 27.2, 'PSRRm_dB': 72.7}, '1e+07': {'PSRRp_dB': 7.3, 'PSRRm_dB': 44.0}}
+systematic offset {'follower_error_uV': -54.7513, 'input_referred_uV': -7.8035646041490985}
+== PVT corners (typical passives) ==
+tt  -40 1.62: A0=79.4 dB UGF=31.1 MHz PM=74.3 P=210 uW
+tt  -40 1.8: A0=84.0 dB UGF=31.5 MHz PM=74.6 P=234 uW
+tt  -40 1.98: A0=85.5 dB UGF=31.5 MHz PM=74.7 P=257 uW
+tt   27 1.62: A0=79.8 dB UGF=24.6 MHz PM=73.0 P=211 uW
+tt   27 1.8: A0=83.2 dB UGF=24.8 MHz PM=73.2 P=234 uW
+tt   27 1.98: A0=84.5 dB UGF=24.8 MHz PM=73.3 P=258 uW
+tt  125 1.62: A0=79.1 dB UGF=18.8 MHz PM=72.2 P=212 uW
+tt  125 1.8: A0=81.6 dB UGF=18.9 MHz PM=72.3 P=235 uW
+tt  125 1.98: A0=82.8 dB UGF=18.9 MHz PM=72.4 P=259 uW
+ss  -40 1.62: A0=78.3 dB UGF=29.4 MHz PM=73.3 P=209 uW
+ss  -40 1.8: A0=83.7 dB UGF=29.8 MHz PM=73.6 P=233 uW
+ss  -40 1.98: A0=85.3 dB UGF=29.9 MHz PM=73.8 P=256 uW
+ss   27 1.62: A0=79.2 dB UGF=23.5 MHz PM=72.2 P=210 uW
+ss   27 1.8: A0=83.0 dB UGF=23.7 MHz PM=72.4 P=234 uW
+ss   27 1.98: A0=84.4 dB UGF=23.8 MHz PM=72.5 P=257 uW
+ss  125 1.62: A0=78.8 dB UGF=18.2 MHz PM=71.9 P=211 uW
+ss  125 1.8: A0=81.5 dB UGF=18.3 MHz PM=72.0 P=235 uW
+ss  125 1.98: A0=82.9 dB UGF=18.3 MHz PM=72.1 P=258 uW
+ff  -40 1.62: A0=80.1 dB UGF=32.7 MHz PM=74.7 P=211 uW
+ff  -40 1.8: A0=84.1 dB UGF=33.0 MHz PM=74.9 P=234 uW
+ff  -40 1.98: A0=85.6 dB UGF=33.1 MHz PM=75.1 P=258 uW
+ff   27 1.62: A0=80.2 dB UGF=25.6 MHz PM=73.6 P=212 uW
+ff   27 1.8: A0=83.3 dB UGF=25.7 MHz PM=73.8 P=235 uW
+ff   27 1.98: A0=84.6 dB UGF=25.8 MHz PM=73.9 P=259 uW
+ff  125 1.62: A0=79.3 dB UGF=19.4 MHz PM=72.4 P=213 uW
+ff  125 1.8: A0=81.6 dB UGF=19.5 MHz PM=72.5 P=236 uW
+ff  125 1.98: A0=82.7 dB UGF=19.5 MHz PM=72.5 P=260 uW
+sf  -40 1.62: A0=72.8 dB UGF=30.9 MHz PM=71.9 P=211 uW
+sf  -40 1.8: A0=82.9 dB UGF=32.1 MHz PM=72.5 P=235 uW
+sf  -40 1.98: A0=84.9 dB UGF=32.2 MHz PM=72.6 P=258 uW
+sf   27 1.62: A0=76.0 dB UGF=24.9 MHz PM=71.1 P=212 uW
+sf   27 1.8: A0=82.3 dB UGF=25.3 MHz PM=71.4 P=236 uW
+sf   27 1.98: A0=84.0 dB UGF=25.4 MHz PM=71.5 P=259 uW
+sf  125 1.62: A0=77.2 dB UGF=19.3 MHz PM=71.3 P=213 uW
+sf  125 1.8: A0=81.0 dB UGF=19.4 MHz PM=71.4 P=237 uW
+sf  125 1.98: A0=82.6 dB UGF=19.5 MHz PM=71.5 P=260 uW
+fs  -40 1.62: A0=82.0 dB UGF=30.2 MHz PM=75.8 P=209 uW
+fs  -40 1.8: A0=84.8 dB UGF=30.4 MHz PM=75.9 P=232 uW
+fs  -40 1.98: A0=86.0 dB UGF=30.4 MHz PM=76.1 P=256 uW
+fs   27 1.62: A0=81.6 dB UGF=23.9 MHz PM=74.3 P=210 uW
+fs   27 1.8: A0=83.8 dB UGF=24.0 MHz PM=74.4 P=233 uW
+fs   27 1.98: A0=85.0 dB UGF=24.0 MHz PM=74.5 P=257 uW
+fs  125 1.62: A0=80.1 dB UGF=18.2 MHz PM=72.8 P=211 uW
+fs  125 1.8: A0=81.9 dB UGF=18.3 MHz PM=72.9 P=234 uW
+fs  125 1.98: A0=83.0 dB UGF=18.3 MHz PM=73.0 P=258 uW
+noise {'en_1k_nV': 216.42338, 'en_1M_nV': 21.9494805, 'vn_rms_in_1_100M_uV': 522.9274, 'follower_out_rms_1_1G_uV': 285.3013}
+swing {'gpk': 14237.6, 'vlo': 0.155181, 'vhi': 1.65796}
+  Rz  low = 2.699 kOhm   Cc  low = 1.232 pF
+  Rz  low = 2.699 kOhm   Cc  typ = 1.397 pF
+  Rz  low = 2.699 kOhm   Cc high = 1.581 pF
+  Rz  typ = 3.305 kOhm   Cc  low = 1.228 pF
+  Rz  typ = 3.305 kOhm   Cc  typ = 1.397 pF
+  Rz  typ = 3.305 kOhm   Cc high = 1.573 pF
+  Rz high = 3.911 kOhm   Cc  low = 1.222 pF
+  Rz high = 3.911 kOhm   Cc  typ = 1.397 pF
+  Rz high = 3.911 kOhm   Cc high = 1.568 pF
+R/C spread corners (270 runs): worst PM 62.0 deg at {'rz': 'low', 'cc': 'low', 'rz_k': 2.6987, 'cc_p': 1.2321, 'corner': 'sf', 'temp': 27, 'vdd': 1.62}; worst UGF 15.81 MHz at {'rz': 'low', 'cc': 'high', 'rz_k': 2.6987, 'cc_p': 1.5812, 'corner': 'fs', 'temp': 125, 'vdd': 1.62}
+done -> /foss/designs/sky130-two-stage-miller-ota/sim/results_postlayout_nomimc/summary.json
